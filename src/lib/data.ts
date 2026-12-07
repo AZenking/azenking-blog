@@ -36,18 +36,43 @@ export async function getNumPosts(size: number): Promise<CollectionEntry<'posts'
   return postsSort(allPosts.filter((post) => !post.data.draft)).slice(0, size)
 }
 
-// 获取标签
+// 获取标签（聚合文章与笔记，大小写不敏感去重，优先文章大小写为规范形式）
 export async function getAllTags(): Promise<Record<string, number>> {
-  const allPosts = await getAllPosts()
-  const tags = allPosts.flatMap((post) => post.data.tags || [])
-  return tags.reduce(
-    (acc, tag) => {
-      acc[tag] = (acc[tag] || 0) + 1
-      return acc
-    },
-    {} as Record<string, number>
-  )
+  const [allPosts, allNotes] = await Promise.all([getAllPosts(), getAllNotes()])
+  const postTags = allPosts.flatMap((p) => p.data.tags || [])
+  const noteTags = allNotes.flatMap((n) => n.data.tags || [])
+
+  // 构建规范化名称映射：优先使用文章已有的标签大小写
+  const canonical = new Map<string, string>()
+  for (const tag of postTags) {
+    canonical.set(tag.toLowerCase(), tag)
+  }
+  // 笔记独有的标签保留原大小写
+  for (const tag of noteTags) {
+    const low = tag.toLowerCase()
+    if (!canonical.has(low)) {
+      canonical.set(low, tag)
+    }
+  }
+
+  const tags: Record<string, number> = {}
+  for (const tag of [...postTags, ...noteTags]) {
+    const key = canonical.get(tag.toLowerCase()) || tag
+    tags[key] = (tags[key] || 0) + 1
+  }
+
+  // 同步填充规范化缓存，供 getCanonicalTag 使用
+  _canonicalCache = Object.fromEntries(canonical)
+  return tags
 }
+
+/** 给定一个标签，返回其规范化名称（大小写不敏感匹配）。未注册的标签原样返回。 */
+export function getCanonicalTag(tag: string): string {
+  return _canonicalCache[tag.toLowerCase()] ?? tag
+}
+
+// 模块级缓存，由 getAllTags 填充
+let _canonicalCache: Record<string, string> = {}
 
 // 获取project
 export async function getAllProjects(): Promise<CollectionEntry<'projects'>[]> {

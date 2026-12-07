@@ -17,8 +17,12 @@ interface RSSConfig {
 }
 
 // 站点配置
+const SITE_URL = SITE.website.replace(/\/+$/, '')
+// 保留原始带尾斜杠的 website，用于生成稳定不透明的订阅标识（RSS GUID、Atom ID）
+const OPAQUE_ID_BASE = SITE.website
+
 const config: RSSConfig = {
-  siteUrl: SITE.website,
+  siteUrl: SITE_URL,
   title: SITE.title,
   description: SITE.description,
   author: SITE.author,
@@ -41,10 +45,17 @@ export function removeInvalidXmlChars(text: string): string {
   return text.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
 }
 
-// 获取所有图片资源 - 修正类型
-const imageModules = import.meta.glob<{ default: ImageMetadata }>('/src/content/posts/**/assets/*.{jpeg,jpg,png,gif,webp,svg}', {
-  eager: true,
-})
+// 获取所有图片资源
+const imageModules = {
+  ...import.meta.glob<{ default: ImageMetadata }>(
+    '/content/posts/**/assets/*.{jpeg,jpg,png,gif,webp,svg}',
+    { eager: true },
+  ),
+  ...import.meta.glob<{ default: ImageMetadata }>(
+    '/content/posts/**/images/*.{jpeg,jpg,png,gif,webp,svg}',
+    { eager: true },
+  ),
+}
 
 // 清理HTML内容，回归markdown本质
 function cleanHtmlForRSS(htmlContent: string): string {
@@ -99,27 +110,37 @@ async function processImagePaths(htmlContent: string, siteUrl: string, postId: s
       continue
     }
 
-    // 处理相对路径图片
-    if (src.startsWith('assets/')) {
-      const imagePath = `/content/posts/${postId}/${src}`
+    // 规范化相对路径：去掉 ./ 前缀，支持 assets/、images/ 目录
+    const normalizedSrc = src.replace(/^\.\//, '')
+    const dirs = ['assets', 'images']
+
+    let resolved = false
+    for (const dir of dirs) {
+      if (!normalizedSrc.startsWith(`${dir}/`)) continue
+
+      const imagePath = `/content/posts/${postId}/${normalizedSrc}`
       const imageModule = imageModules[imagePath]
 
       if (imageModule && imageModule.default) {
         try {
-          // 使用 imageModule.default 获取 ImageMetadata
           const optimizedImage = await getImage({ src: imageModule.default })
           const absoluteUrl = new URL(optimizedImage.src, siteUrl).toString()
 
           const newImgTag = `<img${beforeSrc}src="${absoluteUrl}"${afterSrc}>`
           processedContent = processedContent.replace(fullMatch, newImgTag)
+          resolved = true
         } catch (error) {
           console.warn(`Failed to process image: ${imagePath}`, error)
-          // 回退到基本的绝对路径
-          const fallbackUrl = `${siteUrl}/content/posts/${postId}/${src}`
-          const newImgTag = `<img${beforeSrc}src="${fallbackUrl}"${afterSrc}>`
-          processedContent = processedContent.replace(fullMatch, newImgTag)
         }
       }
+      break // 只匹配第一个命中目录
+    }
+
+    if (!resolved) {
+      // 回退：将相对路径转为绝对 URL
+      const fallbackUrl = new URL(`/content/posts/${postId}/${normalizedSrc}`, siteUrl).toString()
+      const newImgTag = `<img${beforeSrc}src="${fallbackUrl}"${afterSrc}>`
+      processedContent = processedContent.replace(fullMatch, newImgTag)
     }
   }
 
@@ -215,7 +236,7 @@ export async function generateRSS20(): Promise<string> {
   <channel>
     <title>${escapeXml(title)}</title>
     <description>${escapeXml(description)}</description>
-    <link>${siteUrl}</link>
+    <link>${siteUrl}/</link>
     <language>${lang}</language>
     <managingEditor>${escapeXml(author)}</managingEditor>
     <webMaster>${escapeXml(author)}</webMaster>
@@ -229,8 +250,8 @@ export async function generateRSS20(): Promise<string> {
         (post) => `
     <item>
       <title>${escapeXml(post.data.title)}</title>
-      <link>${siteUrl}/posts/${post.id}</link>
-      <guid>${siteUrl}/posts/${post.id}</guid>
+      <link>${siteUrl}/posts/${post.id}/</link>
+      <guid isPermaLink="false">${OPAQUE_ID_BASE}/posts/${post.id}</guid>
       <updated>${(post.data.updatedDate || post.data.pubDate).toISOString()}</updated>
       <pubDate>${post.data.pubDate.toISOString()}</pubDate>
       <description><![CDATA[${post.data.description || ''}]]></description>
@@ -256,10 +277,10 @@ export async function generateAtom10(): Promise<string> {
   <title>${escapeXml(title)}</title>
   <subtitle>${escapeXml(description)}</subtitle>
   <link href="${siteUrl}/atom.xml" rel="self" type="application/atom+xml"/>
-  <link href="${siteUrl}" rel="alternate" type="text/html"/>
+  <link href="${siteUrl}/" rel="alternate" type="text/html"/>
   <updated>${lastBuildDate}</updated>
   <language>${lang}</language>
-  <id>${siteUrl}/</id>
+  <id>${OPAQUE_ID_BASE}/</id>
   <author>
     <name>${escapeXml(author)}</name>
     <uri>${siteUrl}</uri>
@@ -271,8 +292,8 @@ export async function generateAtom10(): Promise<string> {
       (post) => `
   <entry>
     <title>${escapeXml(post.data.title)}</title>
-    <link href="${siteUrl}/posts/${post.id}" rel="alternate" type="text/html"/>
-    <id>${siteUrl}/posts/${post.id}</id>
+    <link href="${siteUrl}/posts/${post.id}/" rel="alternate" type="text/html"/>
+    <id>${OPAQUE_ID_BASE}/posts/${post.id}</id>
     <updated>${(post.data.updatedDate || post.data.pubDate).toISOString()}</updated>
     <published>${post.data.pubDate.toISOString()}</published>
     <author>

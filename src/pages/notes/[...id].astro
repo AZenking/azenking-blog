@@ -4,13 +4,15 @@ import { render } from 'astro:content'
 import Comment from '~/components/posts/base/Comment.astro'
 import Prose from '~/components/posts/base/Prose.astro'
 import { SITE } from '~/config'
-import { getAllNotes } from '~/lib/data'
+import { getAllNotes, getAllTags, getCanonicalTag } from '~/lib/data'
 import { getSeoDescription } from '~/lib/seo'
 import { formatDate } from '~/lib/utils'
 import Layout from '~/layouts/Layout.astro'
 
 export async function getStaticPaths() {
   const sortedNotes = await getAllNotes()
+  // 预热标签规范化缓存，确保 getCanonicalTag 可用
+  await getAllTags()
   return sortedNotes.map((note, index) => ({
     params: { id: note.id },
     props: {
@@ -88,9 +90,11 @@ const noteDescription = getSeoDescription({
       </div>
       {tags.length > 0 && (
         <div class="magi-article-tags">
-          {tags.map((tag) => (
-            <a href={`/tags/${encodeURIComponent(tag)}`} class="magi-article-tag">{tag}</a>
-          ))}
+          {tags.map((tag) => {
+            const canonicalTag = getCanonicalTag(tag)
+            return (
+            <a href={`/tags/${encodeURIComponent(canonicalTag)}`} class="magi-article-tag">{tag}</a>
+          )})}
         </div>
       )}
     </header>

@@ -47,7 +47,7 @@ const MasonryPhotoFeed: React.FC<Props> = ({ photos, initialCount = 6, loadStep 
 
     observer.observe(sentinelRef.current)
     return () => observer.disconnect()
-  }, [hasMore, loadStep, photos.length])
+  }, [hasMore, loadStep, photos.length, visibleCount])
 
   useEffect(() => {
     if (activeIndex === null) {
