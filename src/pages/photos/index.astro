@@ -1,4 +1,5 @@
 ---
+import { getImage } from 'astro:assets'
 import MasonryPhotoFeed from '~/components/photos/MasonryPhotoFeed'
 import { PHOTOS_CONFIG } from '~/config'
 import { PhotosList } from '~/lib/photos'
@@ -6,17 +7,27 @@ import Layout from '~/layouts/Layout.astro'
 
 const { title, introduce } = PHOTOS_CONFIG
 
-const galleryPhotos = PhotosList.flatMap((album) =>
-  album.photos.map((photo, index) => ({
-    src: typeof photo.src === 'string' ? photo.src : photo.src.src,
-    alt: photo.alt,
-    description: photo.description ?? `${album.title} / Frame ${String(index + 1).padStart(2, '0')}`,
-    album: album.title,
-    date: album.date,
-    width: photo.width,
-    height: photo.height,
-  }))
-)
+const galleryPhotos = await Promise.all(PhotosList.flatMap((album) =>
+  album.photos.map(async (photo, index) => {
+    if (typeof photo.src === 'string') throw new Error('Photos must use imported image assets')
+    const [thumbnail, large] = await Promise.all([
+      getImage({ src: photo.src, width: 720, format: 'webp', quality: 80 }),
+      getImage({ src: photo.src, width: 1600, format: 'webp', quality: 82 }),
+    ])
+    return {
+      src: thumbnail.src,
+      fullSrc: large.src,
+      alt: photo.alt,
+      description: photo.description ?? `${album.title} / Frame ${String(index + 1).padStart(2, '0')}`,
+      album: album.title,
+      date: album.date,
+      width: thumbnail.attributes.width,
+      height: thumbnail.attributes.height,
+      fullWidth: large.attributes.width,
+      fullHeight: large.attributes.height,
+    }
+  })
+))
 
 const albumCount = PhotosList.length
 const photoCount = galleryPhotos.length
@@ -31,7 +42,7 @@ const photoCount = galleryPhotos.length
     </header>
 
     <div class="photos-feed">
-      <MasonryPhotoFeed client:load photos={galleryPhotos} />
+      <MasonryPhotoFeed client:visible photos={galleryPhotos} />
     </div>
   </div>
 </Layout>

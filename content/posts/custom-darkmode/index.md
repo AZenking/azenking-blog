@@ -11,7 +11,9 @@ postType: 'article'
 
 基本样式参照了其中，可是对于其中黑暗模式切换，被深深的吸引了，如下：
 
-![CleanShot 2025-01-08 at 23.32.33.gif](assets/677e9ae05ca6f.gif)
+<video autoplay loop muted playsinline preload="metadata" aria-label="CleanShot 2025-01-08 at 23.32.33">
+  <source src="./assets/677e9ae05ca6f.mp4" type="video/mp4" />
+</video>
 
 当时在想，这个是怎么做到的，为何这个动画如此丝滑，我得研究下；
 ![1736608357113.png](assets/67828a6c00acf.png)

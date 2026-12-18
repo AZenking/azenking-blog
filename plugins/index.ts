@@ -1,23 +1,17 @@
-import { visit } from 'unist-util-visit'
-import remarkSmartypants from 'remark-smartypants'
-import remarkDirective from 'remark-directive'
-import remarkDirectiveSugar from 'remark-directive-sugar'
-import remarkImgAttr from 'remark-imgattr'
-import remarkMath from 'remark-math'
-import remarkReadingTime from './remark-reading-time'
-import remarkLQIP from './remark-lqip.js'
-import remarkGithubCard from './remark-github-card'
-
-import rehypeSlug from 'rehype-slug'
-import rehypeUnwrapImages from 'rehype-unwrap-images'
+import type { RehypePlugin, RemarkPlugin } from '@astrojs/markdown-remark'
 import rehypeAutolinkHeadings from 'rehype-autolink-headings'
 import rehypeCallouts from 'rehype-callouts'
-import rehypeExternalLinks from 'rehype-external-links'
-import rehypeKatex from 'rehype-katex'
-
-import type { RemarkPlugin, RehypePlugin } from '@astrojs/markdown-remark'
-import { type PropertiesFromTextDirective } from 'remark-directive-sugar'
-import { type CreateProperties } from 'rehype-external-links'
+import rehypeExternalLinks, { type CreateProperties } from 'rehype-external-links'
+import rehypeSlug from 'rehype-slug'
+import rehypeUnwrapImages from 'rehype-unwrap-images'
+import remarkDirective from 'remark-directive'
+import remarkDirectiveSugar, { type PropertiesFromTextDirective } from 'remark-directive-sugar'
+import remarkImgAttr from 'remark-imgattr'
+import remarkSmartypants from 'remark-smartypants'
+import { visit } from 'unist-util-visit'
+import remarkGithubCard from './remark-github-card'
+import remarkLQIP from './remark-lqip.js'
+import remarkReadingTime from './remark-reading-time'
 
 export const remarkPlugins = [
   remarkSmartypants,
@@ -52,7 +46,6 @@ export const remarkPlugins = [
     },
   ],
   remarkImgAttr,
-  remarkMath,
   remarkReadingTime,
   remarkLQIP,
   remarkGithubCard,
@@ -71,7 +64,7 @@ export const rehypePlugins = [
           text += textNode.value
         })
         return {
-          'class': 'header-anchor',
+          class: 'header-anchor',
           'aria-hidden': 'false',
           'aria-label': text ? `Link to ${text}` : undefined,
         }
@@ -80,7 +73,7 @@ export const rehypePlugins = [
         const level = heading.tagName[1]
         return {
           type: 'text',
-          value: 'h' + level,
+          value: `h${level}`,
         }
       },
     },
@@ -93,5 +86,4 @@ export const rehypePlugins = [
       rel: ['noopener', 'noreferrer'],
     },
   ],
-  rehypeKatex,
 ] as RehypePlugin[]

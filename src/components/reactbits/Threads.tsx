@@ -1,6 +1,6 @@
-import { useEffect, useRef } from 'react'
+import { Color, Mesh, Program, Renderer, Triangle } from 'ogl'
 import type { CSSProperties } from 'react'
-import { Renderer, Program, Mesh, Triangle, Color } from 'ogl'
+import { useEffect, useRef } from 'react'
 
 interface ThreadsProps {
   color?: [number, number, number]
@@ -128,13 +128,7 @@ void main() {
 }
 `
 
-export default function Threads({
-  color = [1, 1, 1],
-  amplitude = 1,
-  distance = 0,
-  enableMouseInteraction = false,
-  ...rest
-}: ThreadsProps) {
+export default function Threads({ color = [1, 1, 1], amplitude = 1, distance = 0, enableMouseInteraction = false, ...rest }: ThreadsProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const animationFrameId = useRef<number>(0)
 
@@ -145,7 +139,12 @@ export default function Threads({
     if (!containerRef.current) return
     const container = containerRef.current
 
-    const renderer = new Renderer({ alpha: true })
+    let renderer: Renderer
+    try {
+      renderer = new Renderer({ alpha: true })
+    } catch {
+      return
+    }
     const gl = renderer.gl
     gl.clearColor(0, 0, 0, 0)
     gl.enable(gl.BLEND)
@@ -204,9 +203,20 @@ export default function Threads({
     container.addEventListener('mouseleave', handleMouseLeave)
 
     let isVisible = true
+    const stopAnimation = () => {
+      if (animationFrameId.current) cancelAnimationFrame(animationFrameId.current)
+      animationFrameId.current = 0
+    }
+    const startAnimation = () => {
+      if (!animationFrameId.current && isVisible && !document.hidden && !prefersReducedMotion) {
+        animationFrameId.current = requestAnimationFrame(update)
+      }
+    }
     const intersectionObserver = new IntersectionObserver(
       (entries) => {
         isVisible = entries[0].isIntersecting
+        if (isVisible) startAnimation()
+        else stopAnimation()
       },
       { threshold: 0 },
     )
@@ -214,19 +224,24 @@ export default function Threads({
 
     const reducedMotionMq = window.matchMedia('(prefers-reduced-motion: reduce)')
     let prefersReducedMotion = reducedMotionMq.matches
+    const handleVisibilityChange = () => {
+      if (document.hidden) stopAnimation()
+      else startAnimation()
+    }
+    document.addEventListener('visibilitychange', handleVisibilityChange)
     const handleMqChange = (e: MediaQueryListEvent) => {
       prefersReducedMotion = e.matches
-      if (!prefersReducedMotion && !animationFrameId.current) {
-        animationFrameId.current = requestAnimationFrame(update)
-      }
+      if (prefersReducedMotion) stopAnimation()
+      else startAnimation()
     }
     reducedMotionMq.addEventListener('change', handleMqChange)
 
     function update(t: number) {
       if (!isVisible || document.hidden) {
-        animationFrameId.current = requestAnimationFrame(update)
+        animationFrameId.current = 0
         return
       }
+      animationFrameId.current = 0
 
       const { color: c, amplitude: a, distance: d, enableMouseInteraction: mouseOn } = propsRef.current
 
@@ -260,6 +275,7 @@ export default function Threads({
       if (animationFrameId.current) cancelAnimationFrame(animationFrameId.current)
       resizeObserver.disconnect()
       intersectionObserver.disconnect()
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
       reducedMotionMq.removeEventListener('change', handleMqChange)
       window.removeEventListener('resize', resize)
       container.removeEventListener('mousemove', handleMouseMove)
@@ -269,12 +285,5 @@ export default function Threads({
     }
   }, [])
 
-  return (
-    <div
-      ref={containerRef}
-      className="threads-container"
-      style={{ position: 'relative', width: '100%', height: '100%' }}
-      {...rest}
-    />
-  )
+  return <div ref={containerRef} className="threads-container" style={{ position: 'relative', width: '100%', height: '100%' }} {...rest} />
 }

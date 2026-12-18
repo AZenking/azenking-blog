@@ -4,10 +4,13 @@ import { render } from 'astro:content'
 import Comment from '~/components/posts/base/Comment.astro'
 import Prose from '~/components/posts/base/Prose.astro'
 import { POSTS_CONFIG, SITE } from '~/config'
-import { getAllPosts } from '~/lib/data'
+import { getAllPosts, normalizeTag } from '~/lib/data'
 import { getSeoDescription } from '~/lib/seo'
 import { formatDate } from '~/lib/utils'
 import Layout from '~/layouts/Layout.astro'
+import '~/styles/markdown.css'
+import '~/styles/lqip.css'
+import '~/styles/github-card.css'
 
 const LICENSE_LINKS: Record<string, string> = {
   'CC-BY-4.0': 'https://creativecommons.org/licenses/by/4.0/',
@@ -48,7 +51,7 @@ const displayAuthor = frontmatter.author || SITE.author
 const minutesRead = remarkPluginFrontmatter?.minutesRead
 const publishedDate = formatDate(frontmatter.pubDate)
 const updatedDate = frontmatter.updatedDate ? formatDate(frontmatter.updatedDate) : null
-const canonicalUrl = new URL(`/posts/${post.id}`, SITE.website).toString()
+const canonicalUrl = new URL(`/posts/${post.id}/`, SITE.website).toString()
 const licenseLink = frontmatter.license ? LICENSE_LINKS[frontmatter.license] : undefined
 const coverImage = frontmatter.cover
 const articleImage = new URL(frontmatter.ogImage?.src ?? frontmatter.cover?.src ?? SITE.ogImage, SITE.website).toString()
@@ -118,7 +121,7 @@ const articleDescription = getSeoDescription({
       {tags.length > 0 && (
         <div class="magi-article-tags">
           {tags.map((tag) => (
-            <a href={`/tags/${encodeURIComponent(tag)}`} class="magi-article-tag">{tag}</a>
+            <a href={`/tags/${encodeURIComponent(normalizeTag(tag))}`} class="magi-article-tag">{tag}</a>
           ))}
         </div>
       )}
@@ -147,13 +150,13 @@ const articleDescription = getSeoDescription({
       <nav class="magi-adjacent">
         {next ? (
           <a href={`/posts/${next.id}`} class="magi-adjacent-link">
-            <span class="magi-adjacent-label">← {POSTS_CONFIG.prevPostText}</span>
+            <span class="magi-adjacent-label">← {POSTS_CONFIG.nextPostText}</span>
             <span class="magi-adjacent-title">{next.data.title}</span>
           </a>
         ) : <span></span>}
         {prev ? (
           <a href={`/posts/${prev.id}`} class="magi-adjacent-link magi-adjacent-right">
-            <span class="magi-adjacent-label">{POSTS_CONFIG.nextPostText} →</span>
+            <span class="magi-adjacent-label">{POSTS_CONFIG.prevPostText} →</span>
             <span class="magi-adjacent-title">{prev.data.title}</span>
           </a>
         ) : <span></span>}
@@ -167,20 +170,6 @@ const articleDescription = getSeoDescription({
     )}
   </article>
 
-  <script>
-    document.querySelectorAll('[data-copy-link]').forEach((button) => {
-      button.addEventListener('click', async () => {
-        const url = button.getAttribute('data-copy-link')
-        if (!url) return
-        try {
-          await navigator.clipboard.writeText(url)
-          button.setAttribute('aria-label', '链接已复制')
-        } catch {
-          window.location.href = url
-        }
-      })
-    })
-  </script>
 </Layout>
 
 <style>

@@ -4,10 +4,13 @@ import { render } from 'astro:content'
 import Comment from '~/components/posts/base/Comment.astro'
 import Prose from '~/components/posts/base/Prose.astro'
 import { SITE } from '~/config'
-import { getAllNotes } from '~/lib/data'
+import { getAllNotes, normalizeTag } from '~/lib/data'
 import { getSeoDescription } from '~/lib/seo'
 import { formatDate } from '~/lib/utils'
 import Layout from '~/layouts/Layout.astro'
+import '~/styles/markdown.css'
+import '~/styles/lqip.css'
+import '~/styles/github-card.css'
 
 export async function getStaticPaths() {
   const sortedNotes = await getAllNotes()
@@ -34,7 +37,7 @@ const { Content } = await render(note)
 const tags = frontmatter.tags ?? []
 const publishedDate = formatDate(frontmatter.pubDate)
 const updatedDate = frontmatter.updatedDate ? formatDate(frontmatter.updatedDate) : null
-const canonicalUrl = new URL(`/notes/${note.id}`, SITE.website).toString()
+const canonicalUrl = new URL(`/notes/${note.id}/`, SITE.website).toString()
 const displayAuthor = frontmatter.author || SITE.author
 const noteImage = new URL(frontmatter.ogImage?.src ?? frontmatter.cover?.src ?? SITE.ogImage, SITE.website).toString()
 const noteDescription = getSeoDescription({
@@ -89,7 +92,7 @@ const noteDescription = getSeoDescription({
       {tags.length > 0 && (
         <div class="magi-article-tags">
           {tags.map((tag) => (
-            <a href={`/tags/${encodeURIComponent(tag)}`} class="magi-article-tag">{tag}</a>
+            <a href={`/tags/${encodeURIComponent(normalizeTag(tag))}`} class="magi-article-tag">{tag}</a>
           ))}
         </div>
       )}
@@ -103,13 +106,13 @@ const noteDescription = getSeoDescription({
       <nav class="magi-adjacent">
         {next ? (
           <a href={`/notes/${next.id}`} class="magi-adjacent-link">
-            <span class="magi-adjacent-label">← 上一篇笔记</span>
+            <span class="magi-adjacent-label">← 较新笔记</span>
             <span class="magi-adjacent-title">{next.data.title}</span>
           </a>
         ) : <span></span>}
         {prev ? (
           <a href={`/notes/${prev.id}`} class="magi-adjacent-link magi-adjacent-right">
-            <span class="magi-adjacent-label">下一篇笔记 →</span>
+            <span class="magi-adjacent-label">较早笔记 →</span>
             <span class="magi-adjacent-title">{prev.data.title}</span>
           </a>
         ) : <span></span>}
@@ -123,20 +126,6 @@ const noteDescription = getSeoDescription({
     )}
   </article>
 
-  <script>
-    document.querySelectorAll('[data-copy-link]').forEach((button) => {
-      button.addEventListener('click', async () => {
-        const url = button.getAttribute('data-copy-link')
-        if (!url) return
-        try {
-          await navigator.clipboard.writeText(url)
-          button.setAttribute('aria-label', '链接已复制')
-        } catch {
-          window.location.href = url
-        }
-      })
-    })
-  </script>
 </Layout>
 
 <style>

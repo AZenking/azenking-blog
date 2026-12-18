@@ -1,17 +1,18 @@
 ---
 import type { CollectionEntry } from 'astro:content'
-import { getAllPosts, getAllTags } from '~/lib/data'
+import { getAllNotes, getAllPosts, getAllTags, normalizeTag } from '~/lib/data'
 import { formatDate } from '~/lib/utils'
 import Layout from '~/layouts/Layout.astro'
 
 export const getStaticPaths = async () => {
   const [allPosts, tagsMap] = await Promise.all([getAllPosts(), getAllTags()])
 
+  const allNotes = await getAllNotes()
   return Object.keys(tagsMap).map((tag) => {
-    const posts = allPosts.filter((post) => post.data.tags?.includes(tag))
+    const matches = (item: { data: { tags?: string[] } }) => item.data.tags?.some((name) => normalizeTag(name) === tag)
     return {
       params: { tag },
-      props: { tag, posts },
+      props: { tag, posts: allPosts.filter(matches), notes: allNotes.filter(matches) },
     }
   })
 }
@@ -19,10 +20,11 @@ export const getStaticPaths = async () => {
 interface Props {
   tag: string
   posts: CollectionEntry<'posts'>[]
+  notes: CollectionEntry<'notes'>[]
 }
 
-const { tag, posts } = Astro.props
-const description = `Ethan Young 博客中与 #${tag} 相关的文章归档，共 ${posts.length} 篇。`
+const { tag, posts, notes } = Astro.props
+const description = `Ethan Young 博客中与 #${tag} 相关的文章与笔记归档，共 ${posts.length + notes.length} 篇。`
 const allTags = await getAllTags()
 
 const relatedTags = Object.entries(allTags)
@@ -30,11 +32,15 @@ const relatedTags = Object.entries(allTags)
   .sort(([, countA], [, countB]) => countB - countA)
   .slice(0, 8)
 
-const postsByYear = new Map<number, CollectionEntry<'posts'>[]>()
-for (const post of posts) {
-  const year = (post.data.updatedDate ?? post.data.pubDate).getFullYear()
+const entries = [
+  ...posts.map((post) => ({ ...post, kind: '文章', href: `/posts/${post.id}` })),
+  ...notes.map((note) => ({ ...note, kind: '笔记', href: `/notes/${note.id}` })),
+].sort((a, b) => (b.data.updatedDate ?? b.data.pubDate).getTime() - (a.data.updatedDate ?? a.data.pubDate).getTime())
+const postsByYear = new Map<number, typeof entries>()
+for (const entry of entries) {
+  const year = (entry.data.updatedDate ?? entry.data.pubDate).getFullYear()
   if (!postsByYear.has(year)) postsByYear.set(year, [])
-  postsByYear.get(year)!.push(post)
+  postsByYear.get(year)!.push(entry)
 }
 const yearGroups = [...postsByYear.entries()].sort(([a], [b]) => b - a)
 ---
@@ -43,10 +49,10 @@ const yearGroups = [...postsByYear.entries()].sort(([a], [b]) => b - a)
   <div class="magi-page">
     <a href="/tags" class="magi-back">← Back to tags</a>
     <h1>#{tag}</h1>
-    <p class="magi-desc">这个主题下共有 {posts.length} 篇文章。</p>
+    <p class="magi-desc">这个主题下共有 {posts.length + notes.length} 篇内容，其中文章 {posts.length} 篇、笔记 {notes.length} 篇。</p>
 
     <nav class="magi-tags">
-      <span class="is-active">#{tag} ({posts.length})</span>
+      <span class="is-active">#{tag} ({posts.length + notes.length})</span>
       {relatedTags.map(([name, count]) => (
         <a href={`/tags/${encodeURIComponent(name)}`}>#{name} ({count})</a>
       ))}
@@ -57,11 +63,11 @@ const yearGroups = [...postsByYear.entries()].sort(([a], [b]) => b - a)
         <h2 class="magi-year">{year}</h2>
         <div class="magi-year-watermark" aria-hidden="true">{year}</div>
         <ul class="magi-list">
-          {yearPosts.map((post) => (
+          {yearPosts.map((entry) => (
             <li>
-              <a href={`/posts/${post.id}`} class="magi-list-link">
-                <span>{post.data.title}</span>
-                <time>{formatDate(post.data.updatedDate ?? post.data.pubDate, 'short')}</time>
+              <a href={entry.href} class="magi-list-link">
+                <span>{entry.data.title} · {entry.kind}</span>
+                <time>{formatDate(entry.data.updatedDate ?? entry.data.pubDate, 'short')}</time>
               </a>
             </li>
           ))}

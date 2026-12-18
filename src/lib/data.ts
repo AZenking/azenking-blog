@@ -1,4 +1,4 @@
-import { getCollection, type CollectionEntry } from 'astro:content'
+import { type CollectionEntry, getCollection } from 'astro:content'
 
 // 通用内容按时间排序
 function contentSort<T extends { data: { updatedDate?: Date; pubDate: Date } }>(items: T[]): T[] {
@@ -8,6 +8,8 @@ function contentSort<T extends { data: { updatedDate?: Date; pubDate: Date } }>(
     return dateB.getTime() - dateA.getTime()
   })
 }
+
+export const normalizeTag = (tag: string) => tag.trim().toLowerCase()
 
 export const postsSort = (posts: CollectionEntry<'posts'>[]) => contentSort(posts)
 export const notesSort = (notes: CollectionEntry<'notes'>[]) => contentSort(notes)
@@ -23,29 +25,17 @@ export async function getAllNotes(): Promise<CollectionEntry<'notes'>[]> {
   return notesSort(allNotes.filter((note) => !note.data.draft))
 }
 
-// 获取所有置顶文章
-export async function getPinnedPosts(): Promise<CollectionEntry<'posts'>[]> {
-  const allPosts = await getCollection('posts')
-  const pinnedPosts = allPosts.filter((post) => post.data.pinned)
-  return postsSort(pinnedPosts)
-}
-
-// 获取最新的固定数量的文章
-export async function getNumPosts(size: number): Promise<CollectionEntry<'posts'>[]> {
-  const allPosts = await getCollection('posts')
-  return postsSort(allPosts.filter((post) => !post.data.draft)).slice(0, size)
-}
-
-// 获取标签
+// 获取文章与笔记的规范化标签
 export async function getAllTags(): Promise<Record<string, number>> {
-  const allPosts = await getAllPosts()
-  const tags = allPosts.flatMap((post) => post.data.tags || [])
+  const [posts, notes] = await Promise.all([getAllPosts(), getAllNotes()])
+  const tags = [...posts, ...notes].flatMap((item) => item.data.tags || [])
   return tags.reduce(
     (acc, tag) => {
-      acc[tag] = (acc[tag] || 0) + 1
+      const name = normalizeTag(tag)
+      acc[name] = (acc[name] || 0) + 1
       return acc
     },
-    {} as Record<string, number>
+    {} as Record<string, number>,
   )
 }
 

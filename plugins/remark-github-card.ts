@@ -1,5 +1,5 @@
-import { visit } from 'unist-util-visit'
 import type { RemarkPlugin } from '@astrojs/markdown-remark'
+import { visit } from 'unist-util-visit'
 
 /**
  * Remark plugin to transform GitHub directive into GitHub card component
@@ -17,7 +17,8 @@ export const remarkGithubCard: RemarkPlugin = () => {
     visit(tree, (node: any) => {
       if (node.type === 'textDirective' || node.type === 'leafDirective') {
         if (node.name === 'github') {
-          const data = node.data || (node.data = {})
+          const data = node.data ?? {}
+          node.data = data
           const attributes = node.attributes || {}
           const repo = attributes.repo
 

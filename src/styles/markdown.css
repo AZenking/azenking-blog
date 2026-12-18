@@ -1,6 +1,12 @@
-@import 'medium-zoom/dist/style.css';
-@import 'rehype-callouts/theme/vitepress';
-@import url('https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css');
+@import "medium-zoom/dist/style.css";
+@import "rehype-callouts/theme/vitepress";
+
+video {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+}
 
 /* ===== CSS自定义属性 (现代化设计) ===== */
 :root {
@@ -29,7 +35,7 @@
   --shadow-polaroid-dark: 0 5px 15px rgb(0 0 0 / 0.3);
 
   /* 字体 */
-  --font-family-handwritten: 'Comic Sans MS', cursive;
+  --font-family-handwritten: "Comic Sans MS", cursive;
 
   /* 间距系统 */
   --space-xs: 0.25rem;
@@ -179,7 +185,7 @@
 
   /* 有序列表 */
   & ol > li::before {
-    content: counter(list-item) '.';
+    content: counter(list-item) ".";
     position: absolute;
     inset-inline-start: 0;
     font-weight: 400;
@@ -187,7 +193,7 @@
 
   /* 无序列表 */
   & ul > li::before {
-    content: '';
+    content: "";
     position: absolute;
     inset-inline-start: 0.2em;
     inset-block-start: calc(0.875em - 0.2em);
@@ -220,7 +226,7 @@
     gap: var(--space-sm);
     padding-inline-start: 0;
 
-    & input[type='checkbox'] {
+    & input[type="checkbox"] {
       margin-block-start: 0.3em;
       inline-size: 1em;
       block-size: 1em;
@@ -245,7 +251,7 @@
     border-inline-start: 0.25rem solid var(--color-border-blockquote);
     margin-block: 1.6em;
     padding-inline-start: 1em;
-    quotes: '\201C' '\201D' '\2018' '\2019';
+    quotes: "\201C" "\201D" "\2018" "\2019";
 
     & > * {
       opacity: 0.7;
@@ -499,7 +505,7 @@ image-figure-polaroid {
   opacity: 0.9;
 
   &::before {
-    content: '';
+    content: "";
     display: block;
     inline-size: 100%;
     margin-block-end: 1.5em;
@@ -565,19 +571,19 @@ image-figure-polaroid {
 }
 
 /* per-type accent */
-.markdown .callout[data-callout='note'] {
+.markdown .callout[data-callout="note"] {
   --accent: #64748b;
 }
-.markdown .callout[data-callout='tip'] {
+.markdown .callout[data-callout="tip"] {
   --accent: #3b82f6;
 }
-.markdown .callout[data-callout='important'] {
+.markdown .callout[data-callout="important"] {
   --accent: #8b5cf6;
 }
-.markdown .callout[data-callout='warning'] {
+.markdown .callout[data-callout="warning"] {
   --accent: #f59e0b;
 }
-.markdown .callout[data-callout='caution'] {
+.markdown .callout[data-callout="caution"] {
   --accent: #ef4444;
 }
 
@@ -771,7 +777,7 @@ image-figure-polaroid {
   line-height: 1rem;
   background-color: #a8a29e;
 
-  &[data-badge='n'] {
+  &[data-badge="n"] {
     background-color: #f87171;
   }
 }
@@ -780,12 +786,12 @@ image-figure-polaroid {
   color: black;
 }
 
-.dark .rds-badge[data-badge='n'] {
+.dark .rds-badge[data-badge="n"] {
   background-color: #fecaca;
 }
 
 /* ===== 链接图标样式 ===== */
-:is([data-link='github-acct'], [data-link='github-repo'], [data-link='custom-url'], [data-link='npm-pkg']) > img {
+:is([data-link="github-acct"], [data-link="github-repo"], [data-link="custom-url"], [data-link="npm-pkg"]) > img {
   display: inline-block;
   inline-size: 1em;
   block-size: 1em;
@@ -1030,9 +1036,7 @@ image-figure-polaroid {
   margin-inline: auto;
   padding: clamp(3.5rem, 8vw, 6.75rem) 1.25rem 3rem;
   color: var(--article-ink);
-  background:
-    linear-gradient(180deg, rgb(128 122 113 / 0.035), transparent 18rem),
-    var(--article-paper);
+  background: linear-gradient(180deg, rgb(128 122 113 / 0.035), transparent 18rem), var(--article-paper);
 }
 
 .magi-back {
@@ -1135,7 +1139,7 @@ image-figure-polaroid {
 }
 
 .magi-article-tag::before {
-  content: '#';
+  content: "#";
   color: var(--brand);
 }
 

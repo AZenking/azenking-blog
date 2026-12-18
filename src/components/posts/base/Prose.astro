@@ -1,5 +1,4 @@
 ---
-import { POSTS_CONFIG } from '~/config'
 import { cn } from '~/lib/utils'
 
 interface Props {
@@ -376,43 +375,3 @@ const { class: className } = Astro.props
     font-size: 1.25rem;
   }
 </style>
-
-<script define:vars={{ enabled: POSTS_CONFIG.imageDarkenInDark }} is:inline>
-  if (enabled) {
-    const darkModeHandler = () => {
-      const isDark = document.documentElement.classList.contains('dark')
-      document.querySelectorAll('.markdown img:not(:hover):not(.medium-zoom-image--opened):not(.noDarken)').forEach((img) => {
-        if (isDark) {
-          img.style.setProperty('filter', 'brightness(0.75) contrast(1.1)')
-        } else {
-          img.style.removeProperty('filter')
-        }
-      })
-    }
-
-    // 监听暗色模式变化
-    const observer = new MutationObserver(() => {
-      darkModeHandler()
-    })
-
-    document.addEventListener('astro:page-load', () => {
-      observer.observe(document.documentElement, {
-        attributes: true,
-        attributeFilter: ['class'],
-      })
-      darkModeHandler()
-
-      // 监听 hover 事件
-      document.querySelectorAll('.markdown :not(image-figure-polaroid) img:not(.noDarken)').forEach((img) => {
-        img.addEventListener('mouseenter', () => {
-          img.style.removeProperty('filter')
-        })
-        img.addEventListener('mouseleave', () => {
-          if (document.documentElement.classList.contains('dark')) {
-            img.style.setProperty('filter', 'brightness(0.75) contrast(1.1)')
-          }
-        })
-      })
-    })
-  }
-</script>

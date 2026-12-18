@@ -1,5 +1,5 @@
+import { toString as mdastToString } from 'mdast-util-to-string'
 import readingTime from 'reading-time'
-import { toString } from 'mdast-util-to-string'
 
 function remarkReadingTime() {
   // @ts-expect-error
@@ -7,7 +7,7 @@ function remarkReadingTime() {
     const { frontmatter } = file.data.astro
     if (frontmatter.minutesRead || frontmatter.minutesRead === 0) return
 
-    const textOnPage = toString(tree)
+    const textOnPage = mdastToString(tree)
     const stats = readingTime(textOnPage)
 
     frontmatter.minutesRead = Math.max(1, Math.round(stats.minutes))

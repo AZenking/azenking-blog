@@ -20,6 +20,12 @@ const ogImage = new URL(image || SITE.ogImage, Astro.site)
 ---
 
 <script is:inline src="/js/theme.js"></script>
+<script is:inline>
+  document.addEventListener('astro:page-load', () => {
+    const theme = document.documentElement.classList.contains('light') ? '#fbfaf8' : '#0d0d0d'
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme)
+  })
+</script>
 
 <!-- 页面内SEO  On-Page SEO -->
 <meta charset="UTF-8" />
@@ -33,7 +39,7 @@ const ogImage = new URL(image || SITE.ogImage, Astro.site)
 <meta name="author" content={SITE.author} />
 
 <!-- color -->
-<meta name="theme-color" content="#f5f3ff" />
+<meta name="theme-color" content="#0d0d0d" />
 <meta name="color-scheme" content="light dark" />
 
 <!-- icon -->
@@ -46,15 +52,9 @@ const ogImage = new URL(image || SITE.ogImage, Astro.site)
 
 {/* RSS Feed Link */}
 <link rel="alternate" type="application/rss+xml" title={SITE.title} href={new URL('/rss.xml', Astro.site).href} />
-
-<link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
-<link rel="preconnect" href="https://api.github.com" crossorigin />
+<link rel="alternate" type="application/atom+xml" title={SITE.title} href={new URL('/atom.xml', Astro.site).href} />
 
 <!-- 预加载 -->
-<!-- 中文字体启用 -->
-<!-- <link rel="stylesheet" href="/fonts/ShangguSansSC-VF/result.css" /> -->
-<link rel="preload" href="/fonts/GeistVF.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
-<link rel="preload" href="/fonts/Lexend-VariableFont_wght.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
 <link rel="preload" href="/fonts/GeistMono.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
 
 <!-- 标准链接  Canonical URL -->
@@ -76,11 +76,11 @@ const ogImage = new URL(image || SITE.ogImage, Astro.site)
 {ogType === 'article' && tags.map((tag) => <meta property="article:tag" content={tag} />)}
 
 <!-- Twitter -->
-<meta property="twitter:card" content="summary_large_image" />
-<meta property="twitter:url" content={canonicalURL} />
-<meta property="twitter:title" content={title} />
-<meta property="twitter:description" content={description} />
-<meta property="twitter:image" content={ogImage} />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:url" content={canonicalURL} />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={ogImage} />
 
 
 {

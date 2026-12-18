@@ -1,5 +1,5 @@
-import { glob } from 'astro/loaders'
 import { defineCollection, z } from 'astro:content'
+import { glob } from 'astro/loaders'
 import { POSTS_CONFIG } from '~/config'
 
 const contentSchema = ({ image }: { image: Function }) =>

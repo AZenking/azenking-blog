@@ -41,7 +41,7 @@ git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm
 
 #### 基础设置
 
-```tmux
+```sh
 # 启用鼠标支持
 set -g mouse on
 
@@ -61,7 +61,7 @@ set-option -g default-terminal "screen-256color"
 
 #### 状态栏美化
 
-```tmux
+```sh
 # 状态栏样式
 set -g status-style bg=black,fg=white
 set -g status-left-length 30
@@ -76,7 +76,7 @@ set -g status-right "#[fg=cyan]%Y-%m-%d %H:%M:%S#[default]"
 
 #### 插件管理
 
-```tmux
+```sh
 # TPM 插件列表
 set -g @plugin 'tmux-plugins/tpm'
 set -g @plugin 'tmux-plugins/tmux-sensible'
@@ -90,7 +90,7 @@ set -g @continuum-save-interval '5'         # 每 5 分钟自动保存
 
 #### 自定义快捷键
 
-```tmux
+```sh
 # 修改前缀键为 Ctrl+a
 unbind C-b
 set-option -g prefix C-a
@@ -106,7 +106,7 @@ bind r source-file ~/.tmux.conf \; display-message "Config reloaded!"
 
 #### 初始化 TPM
 
-```tmux
+```sh
 # 必须放在配置文件末尾
 run '~/.tmux/plugins/tpm/tpm'
 ```

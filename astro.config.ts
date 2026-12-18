@@ -1,15 +1,16 @@
-import { defineConfig } from 'astro/config'
-import tailwindcss from '@tailwindcss/vite'
-import react from '@astrojs/react'
 import mdx from '@astrojs/mdx'
+import react from '@astrojs/react'
 import sitemap from '@astrojs/sitemap'
-import robotsTxt from 'astro-robots-txt'
+import tailwindcss from '@tailwindcss/vite'
+import { defineConfig } from 'astro/config'
 import expressiveCode from 'astro-expressive-code'
-import { remarkPlugins, rehypePlugins } from './plugins'
+import robotsTxt from 'astro-robots-txt'
+import { rehypePlugins, remarkPlugins } from './plugins'
 import { SITE } from './src/config'
 
 export default defineConfig({
   site: SITE.website,
+  trailingSlash: 'always',
   base: SITE.base,
   prefetch: {
     prefetchAll: false,

@@ -16,7 +16,7 @@ const {
   class:list={['magi-header-search cursor-pointer', className]}
   id="search-switch"
   aria-label="搜索"
-  title="搜索 (Ctrl+K)"
+  title="搜索 (Ctrl+K / Cmd+K)"
 >
   <span class="icon-[ri--search-line] magi-header-search-icon" aria-hidden="true"></span>
   <span class:list={[labelClass]}>{label}</span>
@@ -24,21 +24,21 @@ const {
 
 <div id="search-mask" class="fixed inset-0 z-200 hidden bg-black/78 opacity-0 backdrop-blur-sm transition-opacity duration-200">
   <div class="absolute left-1/2 top-20 -translate-x-1/2 transition-transform duration-300 -translate-y-4 search-panel-show">
-      <div id="search-panel" class="grid max-h-[80vh] w-[calc(100vw-2rem)] max-w-[40rem] grid-rows-[auto_1fr] overflow-hidden  border border-white/38 bg-[var(--theme-bg)] text-white sm:w-[40rem]">
-      <div id="search-bar" class="grid h-14 grid-cols-[auto_1fr_auto_auto] items-center gap-2 border-b border-white/28 px-4">
+      <div id="search-panel" class="grid max-h-[80vh] w-[calc(100vw-2rem)] max-w-[40rem] grid-rows-[auto_1fr] overflow-hidden  border border-[var(--article-rule)] bg-[var(--theme-bg)] text-[var(--theme-text)] sm:w-[40rem]">
+      <div id="search-bar" class="grid h-14 grid-cols-[auto_1fr_auto_auto] items-center gap-2 border-b border-[var(--article-rule)] px-4">
         <span class="font-mono text-xs text-[var(--theme-muted)]">Search</span>
         <label class="sr-only" for="search-input">搜索</label>
         <input
           type="search"
           id="search-input"
-          class="h-9 w-full bg-transparent text-base font-normal leading-9 text-white outline-none placeholder:text-[var(--theme-muted)]"
+          class="h-9 w-full bg-transparent text-base font-normal leading-9 text-[var(--theme-text)] outline-none placeholder:text-[var(--theme-muted)]"
           placeholder="搜索"
           autocomplete="off"
         />
-        <button id="search-exact" class="inline-flex min-h-8 cursor-pointer select-none items-center gap-1 border border-white/28 px-3 py-1 font-mono text-xs  text-[var(--theme-muted)] hover:border-[var(--theme-accent)] hover:text-[var(--theme-accent)]" aria-pressed="false" title="精确匹配">
+        <button id="search-exact" class="inline-flex min-h-8 cursor-pointer select-none items-center gap-1 border border-[var(--article-rule)] px-3 py-1 font-mono text-xs  text-[var(--theme-muted)] hover:border-[var(--theme-accent)] hover:text-[var(--theme-accent)]" aria-pressed="false" title="精确匹配">
           精确
         </button>
-        <kbd class="hidden items-center gap-1 border border-white/25 bg-[var(--theme-surface-soft)] px-2 py-1 font-mono text-xs text-[var(--theme-muted)] sm:inline-flex">ESC</kbd>
+        <kbd class="hidden items-center gap-1 border border-[var(--article-rule)] bg-[var(--theme-surface-soft)] px-2 py-1 font-mono text-xs text-[var(--theme-muted)] sm:inline-flex">ESC</kbd>
       </div>
       <div id="search-results" class="overflow-y-auto no-scrollbar p-1 sm:p-2 overscroll-contain" data-base="/"></div>
     </div>
@@ -78,15 +78,27 @@ const {
     searchInput?.dispatchEvent(new Event('input'))
   })
 
-  // 声明 pagefind 类型
-  declare const pagefind: any
-
   // 打开搜索面板
+  let pagefindPromise: Promise<any> | undefined
+  const loadPagefind = () => {
+    const pagefindModuleUrl: string = '/pagefind/pagefind.js'
+    pagefindPromise ??= import(pagefindModuleUrl).then(async (pagefind) => {
+      await pagefind.options({ excerptLength: 20, showSubResults: true })
+      await pagefind.init()
+      return pagefind
+    }).catch((error) => {
+      pagefindPromise = undefined
+      throw error
+    })
+    return pagefindPromise
+  }
+
   const openSearch = () => {
     searchMask?.classList.remove('hidden')
     searchMask?.offsetHeight
     searchMask?.classList.remove('opacity-0')
     searchInput?.focus()
+    if (import.meta.env.PROD) void loadPagefind()
     // 移除了 document.body.style.overflow = 'hidden'
   }
 
@@ -120,7 +132,7 @@ const {
     // ESC关闭
     if (e.key === 'Escape') closeSearch()
     // Ctrl+K 切换
-    if (e.ctrlKey && e.key.toLowerCase() === 'k') {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault()
       if (searchMask?.classList.contains('hidden')) {
         openSearch()
@@ -152,6 +164,16 @@ const {
     }
     if (import.meta.env.PROD) {
       const pagefindQuery = exactMode ? `"${q}"` : q
+      let pagefind: any
+      try {
+        pagefind = await loadPagefind()
+      } catch {
+        const tip = document.createElement('div')
+        tip.className = 'search-results-item py-8'
+        tip.textContent = '搜索加载失败，请刷新后重试。'
+        searchResults?.replaceChildren(tip)
+        return
+      }
       const search = await pagefind.debouncedSearch(pagefindQuery)
 
       // 如果期间产生了新的请求，丢弃本次结果，避免重复提示或错位渲染
@@ -222,21 +244,3 @@ const {
 
   searchInput?.addEventListener('input', handleInput)
 </script>
-
-{import.meta.env.PROD &&
-  <script is:inline define:vars={{scriptUrl: ('/pagefind/pagefind.js')}}>
-    async function loadPagefind() {
-      const pagefind = await import(scriptUrl)
-
-      await pagefind.options({
-        'excerptLength': 20,
-        'showSubResults': true,
-      })
-
-      pagefind.init()
-      window.pagefind = pagefind
-      pagefind.search('')
-    }
-
-    if (!window.pagefind) loadPagefind()
-  </script>}
