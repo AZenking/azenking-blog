@@ -28,7 +28,7 @@ Docker 的主要特点包括：
 ## 如何工作
 
 这里借用图片 [bytebytego](http://blog.bytebytego.com/)
-![Untitled.jpeg](assets/docker-diagram.jpeg)
+![Docker 客户端、守护进程、镜像与容器的关系](assets/docker-diagram.jpeg "来源：ByteByteGo")(class: noDarken)
 
 ### Docker 的工作原理
 
@@ -43,7 +43,7 @@ Docker 的主要特点包括：
 
 Dockerfile 是一个文本文件，包含了一条条的指令（Instruction），每一条指令构建一层，因此每一条指令的内容都会对镜像产生影响。Dockerfile 的基本格式如下：
 
-```dockerfile
+```dockerfile title="Dockerfile" {1,4}
 # Base image
 FROM node:14    # 指定基础镜像
 

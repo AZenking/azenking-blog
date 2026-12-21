@@ -3,6 +3,7 @@ import type { CollectionEntry } from 'astro:content'
 import { render } from 'astro:content'
 import Comment from '~/components/posts/base/Comment.astro'
 import Prose from '~/components/posts/base/Prose.astro'
+import ReadingTools from '~/components/posts/base/ReadingTools.astro'
 import { POSTS_CONFIG, SITE } from '~/config'
 import { getAllPosts, normalizeTag } from '~/lib/data'
 import { getSeoDescription } from '~/lib/seo'
@@ -11,6 +12,7 @@ import Layout from '~/layouts/Layout.astro'
 import '~/styles/markdown.css'
 import '~/styles/lqip.css'
 import '~/styles/github-card.css'
+import '~/styles/reading.css'
 
 const LICENSE_LINKS: Record<string, string> = {
   'CC-BY-4.0': 'https://creativecommons.org/licenses/by/4.0/',
@@ -91,20 +93,8 @@ const articleDescription = getSeoDescription({
   })} />
 
   <article class="magi-article">
+    <ReadingTools previousUrl={prev ? `/posts/${prev.id}/` : undefined} nextUrl={next ? `/posts/${next.id}/` : undefined} />
     <a href="/posts" class="magi-back">Posts / Archive</a>
-
-    {coverImage && (
-      <figure class="magi-article-cover">
-        <img
-          src={coverImage.src}
-          width={coverImage.width}
-          height={coverImage.height}
-          alt={frontmatter.title}
-          loading="eager"
-          decoding="async"
-        />
-      </figure>
-    )}
 
     <header class="magi-article-header">
       <h1 class="magi-article-title">{frontmatter.title}</h1>
@@ -127,6 +117,21 @@ const articleDescription = getSeoDescription({
       )}
     </header>
 
+    {coverImage && (
+      <figure class:list={['magi-article-cover', { 'magi-article-cover-portrait': coverImage.width < coverImage.height }]}>
+        <img
+          src={coverImage.src}
+          width={coverImage.width}
+          height={coverImage.height}
+          alt={frontmatter.title}
+          loading="eager"
+          fetchpriority="high"
+          decoding="async"
+        />
+        {frontmatter.coverCaption && <figcaption>{frontmatter.coverCaption}</figcaption>}
+      </figure>
+    )}
+
     <Prose class="magi-article-body">
       <Content />
     </Prose>
@@ -148,16 +153,16 @@ const articleDescription = getSeoDescription({
 
     {(prev || next) && (
       <nav class="magi-adjacent">
-        {next ? (
-          <a href={`/posts/${next.id}`} class="magi-adjacent-link">
-            <span class="magi-adjacent-label">← {POSTS_CONFIG.nextPostText}</span>
-            <span class="magi-adjacent-title">{next.data.title}</span>
+        {prev ? (
+          <a href={`/posts/${prev.id}`} class="magi-adjacent-link" title="Shift + ←">
+            <span class="magi-adjacent-label">← {POSTS_CONFIG.prevPostText}</span>
+            <span class="magi-adjacent-title">{prev.data.title}</span>
           </a>
         ) : <span></span>}
-        {prev ? (
-          <a href={`/posts/${prev.id}`} class="magi-adjacent-link magi-adjacent-right">
-            <span class="magi-adjacent-label">{POSTS_CONFIG.prevPostText} →</span>
-            <span class="magi-adjacent-title">{prev.data.title}</span>
+        {next ? (
+          <a href={`/posts/${next.id}`} class="magi-adjacent-link magi-adjacent-right" title="Shift + →">
+            <span class="magi-adjacent-label">{POSTS_CONFIG.nextPostText} →</span>
+            <span class="magi-adjacent-title">{next.data.title}</span>
           </a>
         ) : <span></span>}
       </nav>

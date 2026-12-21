@@ -53,7 +53,7 @@
     /* 字体族：mono 为主，sans 辅助 */
     --font-geist-mono: "GeistMono", "Input Mono", "Fira Code", ui-monospace, monospace;
     /* editorial 衬线 — 详情页正文/标题 + 列表页 post 标题共用 */
-    --font-editorial: Georgia, "Times New Roman", "Songti SC", "SimSun", serif;
+    --font-editorial: Georgia, "Times New Roman", "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
 
     /* editorial 字体别名 — 给文章/笔记详情页的 display 标题和 body 正文用 */
     --article-display: var(--font-editorial);
@@ -62,7 +62,7 @@
     /* editorial 纸面色板 — 详情页 + 列表页共用,统一"杂志纸面"质感 */
     --article-paper: light-dark(#fbfaf8, #0d0d0d);
     --article-ink: light-dark(#1f1f1d, #e8e4dc);
-    --article-soft: light-dark(#8e8b87, #979188);
+    --article-soft: light-dark(#67635e, #9c968d);
     --article-faint: light-dark(#d8d3ca, #2a2825);
     --article-rule: light-dark(rgb(31 31 29 / 0.12), rgb(232 228 220 / 0.12));
     --article-accent: light-dark(#8f6b42, #b78c58);

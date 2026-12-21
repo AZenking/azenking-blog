@@ -13,11 +13,19 @@ const { class: className } = Astro.props
 </div>
 
 <script>
-  /* medium-zoom */
   import mediumZoom from 'medium-zoom/dist/pure'
-  const zoom = mediumZoom({
-    background: 'rgb(0 0 0 / 0.8)',
+
+  const zoom = mediumZoom({ background: 'rgb(0 0 0 / 0.8)' })
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') zoom.close()
   })
+  type MermaidModule = typeof import('mermaid')['default']
+
+  let mermaidModule: MermaidModule | null = null
+  let mermaidQueue = Promise.resolve()
+  let mermaidThemeObserver: MutationObserver | null = null
+  let mermaidThemeTimer = 0
+  let mermaidRenderId = 0
 
   const getMermaidSource = (pre: Element) => {
     const copyButton = pre.closest('.expressive-code')?.querySelector<HTMLButtonElement>('button[data-code]')
@@ -30,182 +38,260 @@ const { class: className } = Astro.props
       .trim()
   }
 
-  let mermaidLightbox: HTMLElement | null = null
-  let previousBodyOverflow = ''
-  let previousBodyPaddingRight = ''
-
-  const MERMAID_ZOOM_MIN = 0.5
-  const MERMAID_ZOOM_MAX = 3
-  const MERMAID_ZOOM_STEP = 0.25
-
-  const clampZoom = (value: number) => Math.min(MERMAID_ZOOM_MAX, Math.max(MERMAID_ZOOM_MIN, value))
-
-  const closeMermaidLightbox = () => {
-    if (!mermaidLightbox) return
-
-    mermaidLightbox.remove()
-    mermaidLightbox = null
-    document.body.style.overflow = previousBodyOverflow
-    document.body.style.paddingRight = previousBodyPaddingRight
-    window.removeEventListener('keydown', handleMermaidLightboxKeydown)
+  const loadMermaid = async () => {
+    if (!mermaidModule) {
+      const { default: mermaid } = await import('mermaid')
+      mermaidModule = mermaid
+    }
+    return mermaidModule
   }
 
-  function handleMermaidLightboxKeydown(event: KeyboardEvent) {
-    if (event.key === 'Escape') closeMermaidLightbox()
+  const initializeMermaid = (mermaid: MermaidModule) => {
+    const probe = document.createElement('span')
+    probe.hidden = true
+    document.body.append(probe)
+    const token = (name: string) => {
+      probe.style.color = `var(${name})`
+      return getComputedStyle(probe).color
+    }
+    const dark = document.documentElement.classList.contains('dark')
+    const themeVariables = {
+      background: token('--article-paper'),
+      primaryColor: token('--article-code-bg'),
+      primaryTextColor: token('--article-ink'),
+      secondaryColor: token('--article-code-bg'),
+      tertiaryColor: token('--article-code-bg'),
+      lineColor: token('--article-accent'),
+      textColor: token('--article-ink'),
+      mainBkg: token('--article-code-bg'),
+      nodeBorder: token('--article-accent'),
+      clusterBkg: token('--article-code-bg'),
+      clusterBorder: token('--article-rule'),
+      edgeLabelBackground: token('--article-paper'),
+      fontSize: '16px',
+    }
+    probe.remove()
+    mermaid.initialize({
+      startOnLoad: false,
+      securityLevel: 'strict',
+      theme: dark ? 'dark' : 'default',
+      fontFamily: '"Geist", ui-sans-serif, -apple-system, "PingFang SC", sans-serif',
+      fontSize: 16,
+      flowchart: { htmlLabels: true, padding: 14 },
+      themeVariables,
+    })
   }
 
-  const openMermaidLightbox = (sourceDiagram: HTMLElement) => {
-    const sourceSvg = sourceDiagram.querySelector('svg')
+  const renderMermaidDiagram = async (diagram: HTMLElement) => {
+    const source = diagram.dataset.mermaidSource
+    const output = diagram.querySelector<HTMLElement>('.mermaid-diagram-output')
+    if (!source || !output) return
+
+    const mermaid = await loadMermaid()
+    const { svg, bindFunctions } = await mermaid.render(`mermaid-${Date.now()}-${mermaidRenderId++}`, source)
+    const nextOutput = document.createElement('div')
+    nextOutput.innerHTML = svg
+    const nextSvg = nextOutput.querySelector<SVGSVGElement>('svg')
+    if (nextSvg) {
+      const width = nextSvg.viewBox.baseVal.width
+      if (width > 800) {
+        nextSvg.style.width = `${width}px`
+        nextSvg.style.maxWidth = 'none'
+      }
+    }
+    output.replaceChildren(...Array.from(nextOutput.childNodes))
+    bindFunctions?.(output)
+  }
+
+  const refreshMermaidTheme = () => {
+    window.clearTimeout(mermaidThemeTimer)
+    mermaidThemeTimer = window.setTimeout(() => {
+      mermaidQueue = mermaidQueue.then(async () => {
+        const diagrams = Array.from(document.querySelectorAll<HTMLElement>('.mermaid-diagram[data-mermaid-source]'))
+        if (diagrams.length === 0) return
+        const mermaid = await loadMermaid()
+        initializeMermaid(mermaid)
+        for (const diagram of diagrams) {
+          try {
+            await renderMermaidDiagram(diagram)
+          } catch (error) {
+            console.warn('[mermaid] Failed to refresh diagram:', error)
+          }
+        }
+      })
+    }, 120)
+  }
+
+  const openMermaidLightbox = (diagram: HTMLElement) => {
+    const sourceSvg = diagram.querySelector('svg')
     if (!sourceSvg) return
 
-    closeMermaidLightbox()
-
-    previousBodyOverflow = document.body.style.overflow
-    previousBodyPaddingRight = document.body.style.paddingRight
-
-    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth
-    document.body.style.overflow = 'hidden'
-    if (scrollbarWidth > 0) document.body.style.paddingRight = `${scrollbarWidth}px`
-
-    const overlay = document.createElement('div')
-    const panel = document.createElement('div')
-    const toolbar = document.createElement('div')
+    const dialog = document.createElement('dialog')
+    const toolbar = document.createElement('form')
+    const toolbarLabel = document.createElement('span')
     const scroller = document.createElement('div')
     const zoomOutButton = document.createElement('button')
     const zoomResetButton = document.createElement('button')
     const zoomInButton = document.createElement('button')
     const closeButton = document.createElement('button')
-    const clonedSvg = sourceSvg.cloneNode(true) as SVGElement
+    const clonedSvg = sourceSvg.cloneNode(true) as SVGSVGElement
 
-    overlay.className = 'mermaid-lightbox'
-    overlay.setAttribute('role', 'dialog')
-    overlay.setAttribute('aria-modal', 'true')
-    overlay.setAttribute('aria-label', 'Mermaid 图表预览')
-
-    panel.className = 'mermaid-lightbox-panel'
+    dialog.className = 'mermaid-lightbox'
+    dialog.setAttribute('closedby', 'any')
+    dialog.setAttribute('aria-label', 'Mermaid 图表预览')
     toolbar.className = 'mermaid-lightbox-toolbar'
+    toolbar.method = 'dialog'
+    toolbarLabel.className = 'mermaid-lightbox-label'
+    toolbarLabel.textContent = '图表预览'
     scroller.className = 'mermaid-lightbox-scroller'
 
     zoomOutButton.className = 'mermaid-lightbox-btn'
     zoomOutButton.type = 'button'
-    zoomOutButton.setAttribute('aria-label', '缩小图表')
     zoomOutButton.textContent = '−'
+    zoomOutButton.setAttribute('aria-label', '缩小图表')
 
     zoomResetButton.className = 'mermaid-lightbox-btn mermaid-lightbox-reset'
     zoomResetButton.type = 'button'
-    zoomResetButton.setAttribute('aria-label', '重置缩放')
     zoomResetButton.textContent = '100%'
+    zoomResetButton.setAttribute('aria-label', '重置缩放')
 
     zoomInButton.className = 'mermaid-lightbox-btn'
     zoomInButton.type = 'button'
-    zoomInButton.setAttribute('aria-label', '放大图表')
     zoomInButton.textContent = '+'
+    zoomInButton.setAttribute('aria-label', '放大图表')
 
     closeButton.className = 'mermaid-lightbox-btn mermaid-lightbox-close'
-    closeButton.type = 'button'
-    closeButton.setAttribute('aria-label', '关闭图表预览')
+    closeButton.type = 'submit'
+    closeButton.value = 'close'
     closeButton.textContent = '×'
+    closeButton.setAttribute('aria-label', '关闭图表预览')
 
     clonedSvg.setAttribute('aria-hidden', 'true')
-
-    toolbar.append(zoomOutButton, zoomResetButton, zoomInButton, closeButton)
-    scroller.append(clonedSvg)
-    panel.append(toolbar, scroller)
-    overlay.append(panel)
-    document.body.append(overlay)
-    mermaidLightbox = overlay
-
+    const baseWidth = clonedSvg.viewBox.baseVal.width || 800
     let scale = 1
-    const baseWidth =
-      clonedSvg.getBoundingClientRect().width
-      || (clonedSvg as SVGSVGElement).viewBox?.baseVal?.width
-      || 800
 
     const syncZoomUi = () => {
       zoomResetButton.textContent = `${Math.round(scale * 100)}%`
-      zoomInButton.disabled = scale >= MERMAID_ZOOM_MAX
-      zoomOutButton.disabled = scale <= MERMAID_ZOOM_MIN
+      zoomInButton.disabled = scale >= 3
+      zoomOutButton.disabled = scale <= 0.5
     }
 
     const applyZoom = (nextScale: number) => {
-      scale = clampZoom(nextScale)
-      if (scale === 1) {
-        clonedSvg.style.width = ''
-        clonedSvg.style.height = ''
-      } else {
-        clonedSvg.style.width = `${Math.round(baseWidth * scale)}px`
-        clonedSvg.style.height = 'auto'
-      }
+      scale = Math.min(3, Math.max(0.5, nextScale))
+      clonedSvg.style.width = `${Math.round(baseWidth * scale)}px`
       syncZoomUi()
     }
 
-    zoomInButton.addEventListener('click', () => applyZoom(scale + MERMAID_ZOOM_STEP))
-    zoomOutButton.addEventListener('click', () => applyZoom(scale - MERMAID_ZOOM_STEP))
+    applyZoom(1)
+    zoomInButton.addEventListener('click', () => applyZoom(scale + 0.25))
+    zoomOutButton.addEventListener('click', () => applyZoom(scale - 0.25))
     zoomResetButton.addEventListener('click', () => applyZoom(1))
 
+    toolbar.append(toolbarLabel, zoomOutButton, zoomResetButton, zoomInButton, closeButton)
+    scroller.append(clonedSvg)
+    dialog.append(toolbar, scroller)
+    document.body.append(dialog)
+    dialog.showModal()
+    dialog.returnValue = ''
     closeButton.focus()
-    window.addEventListener('keydown', handleMermaidLightboxKeydown)
+    dialog.addEventListener('close', () => dialog.remove(), { once: true })
 
-    overlay.addEventListener('click', (event) => {
-      if (event.target === overlay) closeMermaidLightbox()
-    })
-    closeButton.addEventListener('click', closeMermaidLightbox)
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      let pressedOutside = false
+      const isOutside = (event: PointerEvent) => {
+        const rect = dialog.getBoundingClientRect()
+        return event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom
+      }
+      dialog.addEventListener('pointerdown', (event) => {
+        pressedOutside = isOutside(event)
+      })
+      dialog.addEventListener('pointerup', (event) => {
+        if (pressedOutside && isOutside(event)) dialog.close()
+      })
+    }
   }
 
   const enableMermaidLightbox = (diagram: HTMLElement) => {
-    diagram.tabIndex = 0
-    diagram.setAttribute('role', 'button')
-    diagram.setAttribute('aria-label', '放大 Mermaid 图表')
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.className = 'mermaid-diagram-zoom'
+    button.textContent = '放大 ↗'
+    button.setAttribute('aria-label', '放大 Mermaid 图表')
+    button.addEventListener('click', () => openMermaidLightbox(diagram))
+    diagram.querySelector('.mermaid-diagram-output')?.addEventListener('click', () => openMermaidLightbox(diagram))
+    diagram.insertBefore(button, diagram.firstChild)
+  }
 
-    diagram.addEventListener('click', () => openMermaidLightbox(diagram))
-    diagram.addEventListener('keydown', (event) => {
-      if (event.key !== 'Enter' && event.key !== ' ') return
-      event.preventDefault()
-      openMermaidLightbox(diagram)
-    })
+  const enhanceMarkdown = () => {
+    for (const root of document.querySelectorAll<HTMLElement>('.markdown')) {
+      for (const table of root.querySelectorAll('table')) {
+        if (table.parentElement?.classList.contains('markdown-table-wrapper')) continue
+        const wrapper = document.createElement('div')
+        wrapper.className = 'markdown-table-wrapper'
+        wrapper.tabIndex = 0
+        wrapper.setAttribute('role', 'region')
+        wrapper.setAttribute('aria-label', table.querySelector('caption')?.textContent?.trim() || '数据表格')
+        table.parentNode?.insertBefore(wrapper, table)
+        wrapper.append(table)
+        table.querySelectorAll('thead th').forEach((heading) => heading.setAttribute('scope', 'col'))
+        table.querySelectorAll('tbody th').forEach((heading) => heading.setAttribute('scope', 'row'))
+      }
+
+      for (const image of root.querySelectorAll<HTMLImageElement>('img')) {
+        if (image.closest('a, figure, image-figure-polaroid') || !image.alt) continue
+        const figure = document.createElement('figure')
+        const caption = document.createElement('figcaption')
+        caption.textContent = image.title || image.alt
+        const parent = image.parentElement
+        image.replaceWith(figure)
+        figure.append(image, caption)
+        if (parent?.tagName === 'P' && parent.childNodes.length === 0) parent.remove()
+      }
+
+      for (const codeBlock of root.querySelectorAll<HTMLElement>('.expressive-code')) {
+        const pre = codeBlock.querySelector('pre')
+        const frame = codeBlock.querySelector<HTMLElement>('.frame')
+        const language = pre?.dataset.language
+        if (pre) {
+          pre.tabIndex = 0
+          pre.setAttribute('role', 'region')
+          pre.setAttribute('aria-label', language ? `${language} 代码` : '代码块')
+        }
+        if (frame && language && !frame.querySelector('.title')?.textContent?.trim()) frame.dataset.language = language
+      }
+    }
   }
 
   const renderMermaidBlocks = async () => {
     const mermaidBlocks = Array.from(
       document.querySelectorAll<HTMLElement>('.markdown pre[data-language="mermaid"]:not([data-mermaid-processed])'),
     )
-
     if (mermaidBlocks.length === 0) return
 
-    const importMermaid = new Function('url', 'return import(url)') as (url: string) => Promise<{ default: any }>
-    const { default: mermaid } = await importMermaid('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs')
-
-    mermaid.initialize({
-      startOnLoad: false,
-      securityLevel: 'strict',
-      theme: document.documentElement.classList.contains('dark') ? 'dark' : 'default',
-      fontFamily: 'inherit',
-    })
-
+    const mermaid = await loadMermaid()
+    initializeMermaid(mermaid)
     await Promise.all(
-      mermaidBlocks.map(async (pre, index) => {
+      mermaidBlocks.map(async (pre) => {
         pre.dataset.mermaidProcessed = 'true'
-
-        const source = getMermaidSource(pre)
-        const expressiveCode = pre.closest('.expressive-code')
         const diagram = document.createElement('figure')
+        const viewport = document.createElement('div')
         const output = document.createElement('div')
-        const id = `mermaid-${Date.now()}-${index}`
-
         diagram.className = 'mermaid-diagram'
+        diagram.dataset.mermaidSource = getMermaidSource(pre)
+        viewport.className = 'mermaid-diagram-viewport'
         output.className = 'mermaid-diagram-output'
+        viewport.append(output)
+        diagram.append(viewport)
 
         try {
-          const { svg, bindFunctions } = await mermaid.render(id, source)
-          output.innerHTML = svg
-          bindFunctions?.(output)
-          diagram.append(output)
+          await renderMermaidDiagram(diagram)
           enableMermaidLightbox(diagram)
-          ;(expressiveCode ?? pre).replaceWith(diagram)
+          ;(pre.closest('.expressive-code') ?? pre).replaceWith(diagram)
         } catch (error) {
-          diagram.classList.add('mermaid-diagram-error')
-          diagram.textContent = 'Mermaid diagram failed to render. The source code is shown below.'
-          ;(expressiveCode ?? pre).before(diagram)
+          const message = document.createElement('p')
+          message.className = 'mermaid-diagram-error'
+          message.textContent = 'Mermaid diagram failed to render. The source code is shown below.'
+          pre.before(message)
           console.warn('[mermaid] Failed to render diagram:', error)
         }
       }),
@@ -213,55 +299,57 @@ const { class: className } = Astro.props
   }
 
   document.addEventListener('astro:page-load', () => {
-    closeMermaidLightbox()
+    mermaidThemeObserver?.disconnect()
+    enhanceMarkdown()
     zoom.detach()
-    zoom.attach('.markdown img:not(.no-zoom):not(a img)')
-    renderMermaidBlocks()
+    zoom.attach('.markdown img:not(.no-zoom):not(a img), .magi-article-cover img')
+    renderMermaidBlocks().catch((error) => console.warn('[mermaid] Failed to initialize diagrams:', error))
 
-    const lqipImages = document.querySelectorAll('.markdown img[style*="--lqip:"]')
-    lqipImages.forEach((img) => {
-      const imageEl = img as HTMLImageElement
+    mermaidThemeObserver = new MutationObserver((records) => {
+      if (records.some((record) => record.attributeName === 'class')) refreshMermaidTheme()
+    })
+    mermaidThemeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
 
-      // 去除占位符，避免闪烁
-      function handleImageLoad() {
-        imageEl.style.removeProperty('--lqip')
-      }
-
-      if (imageEl.complete && imageEl.naturalHeight !== 0) {
-        handleImageLoad()
-      } else {
-        imageEl.addEventListener('load', handleImageLoad)
-        imageEl.addEventListener('error', handleImageLoad)
+    document.querySelectorAll<HTMLImageElement>('.markdown img[style*="--lqip:"]').forEach((image) => {
+      const handleImageLoad = () => image.style.removeProperty('--lqip')
+      if (image.complete && image.naturalHeight !== 0) handleImageLoad()
+      else {
+        image.addEventListener('load', handleImageLoad)
+        image.addEventListener('error', handleImageLoad)
       }
     })
+  })
+
+  document.addEventListener('astro:before-swap', () => {
+    mermaidThemeObserver?.disconnect()
+    window.clearTimeout(mermaidThemeTimer)
+    zoom.detach()
   })
 </script>
 
 <style>
   :global(.markdown .mermaid-diagram) {
+    position: relative;
     margin-block: 2rem;
-    overflow-x: auto;
     border: 1px solid var(--article-code-border);
     border-radius: 4px;
     background: var(--article-code-bg);
     padding: 1rem;
-    cursor: zoom-in;
-    transition:
-      border-color 180ms ease,
-      opacity 180ms ease;
+    transition: border-color 180ms ease;
   }
 
   :global(.markdown .mermaid-diagram:hover) {
     border-color: var(--article-accent);
   }
 
-  :global(.markdown .mermaid-diagram:focus-visible) {
-    outline: 1px solid var(--article-accent);
-    outline-offset: 0.35rem;
+  :global(.markdown .mermaid-diagram-viewport) {
+    overflow-x: auto;
+    scrollbar-width: thin;
   }
 
   :global(.markdown .mermaid-diagram-output) {
     min-width: min-content;
+    cursor: zoom-in;
   }
 
   :global(.markdown .mermaid-diagram svg) {
@@ -271,40 +359,94 @@ const { class: className } = Astro.props
     margin-inline: auto;
   }
 
-  :global(.markdown .mermaid-diagram-error) {
+  :global(.markdown .mermaid-diagram-zoom) {
+    position: absolute;
+    inset-inline-end: 0.5rem;
+    inset-block-start: 0.5rem;
+    z-index: 1;
+    display: block;
+    min-height: 2rem;
+    padding-inline: 0.55rem;
+    border: 1px solid var(--article-code-border);
+    border-radius: 2px;
+    background: var(--article-code-bg);
+    color: var(--article-code-muted);
+    font-family: var(--font-geist-mono);
+    font-size: 0.6875rem;
+    cursor: zoom-in;
+  }
+
+  :global(.markdown .mermaid-diagram-zoom:hover) {
+    border-color: var(--article-accent);
+    color: var(--article-code-fg);
+  }
+
+  :global(.markdown .mermaid-diagram-zoom:focus-visible) {
+    outline: 2px solid var(--brand);
+    outline-offset: 0.2rem;
+  }
+
+  :global(.mermaid-diagram-error) {
     color: var(--article-code-muted);
     font-family: var(--font-geist-mono);
     font-size: 0.8125rem;
     line-height: 1.6;
-    cursor: default;
   }
 
   :global(.mermaid-lightbox) {
     position: fixed;
     inset: 0;
-    z-index: 9999;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: clamp(1rem, 3vw, 2rem);
-    background: rgb(0 0 0 / 0.86);
-    backdrop-filter: blur(3px);
-  }
-
-  :global(.mermaid-lightbox-panel) {
-    position: relative;
     width: min(90vw, 72rem);
+    max-width: calc(100vw - 2rem);
     max-height: 86vh;
+    padding: 0;
     border: 1px solid var(--article-code-border);
     border-radius: 4px;
     background: var(--article-code-bg);
     color: var(--article-code-fg);
+    overflow: hidden;
+  }
+
+  :global(.mermaid-lightbox[open]) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  :global(.mermaid-lightbox::backdrop) {
+    background: rgb(0 0 0 / 0.86);
+    backdrop-filter: blur(3px);
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+
+  :global(.mermaid-lightbox:modal) {
+    overscroll-behavior: contain;
+  }
+
+  :global(.mermaid-lightbox-toolbar) {
+    position: static;
+    z-index: 1;
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.6rem 0.75rem;
+    border-block-end: 1px solid var(--article-code-border);
+    background: var(--article-code-bg);
+  }
+
+  :global(.mermaid-lightbox-label) {
+    margin-inline-end: auto;
+    color: var(--article-code-muted);
+    font-family: var(--font-geist-mono);
+    font-size: 0.75rem;
   }
 
   :global(.mermaid-lightbox-scroller) {
-    max-height: 86vh;
+    max-height: calc(86vh - 3.5rem);
     overflow: auto;
     padding: clamp(1rem, 3vw, 2rem);
+    overscroll-behavior: contain;
   }
 
   :global(.mermaid-lightbox-scroller svg) {
@@ -313,20 +455,6 @@ const { class: className } = Astro.props
     max-width: none;
     height: auto;
     margin-inline: auto;
-  }
-
-  :global(.mermaid-lightbox-toolbar) {
-    position: absolute;
-    inset-block-start: 0.75rem;
-    inset-inline-end: 0.75rem;
-    z-index: 1;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.375rem;
-    padding: 0.35rem;
-    border: 1px solid var(--article-code-border);
-    border-radius: 999px;
-    background: var(--article-code-bg);
   }
 
   :global(.mermaid-lightbox-btn) {
@@ -344,10 +472,6 @@ const { class: className } = Astro.props
     font-family: var(--font-geist-mono);
     font-size: 0.95rem;
     line-height: 1;
-    transition:
-      border-color 180ms ease,
-      color 180ms ease,
-      background-color 180ms ease;
   }
 
   :global(.mermaid-lightbox-reset) {
@@ -362,7 +486,7 @@ const { class: className } = Astro.props
   }
 
   :global(.mermaid-lightbox-btn:focus-visible) {
-    outline: 1px solid var(--article-accent);
+    outline: 2px solid var(--brand);
     outline-offset: 0.2rem;
   }
 

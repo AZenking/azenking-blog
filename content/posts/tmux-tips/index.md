@@ -9,12 +9,13 @@ pinned: false
 draft: false
 # Optional:
 cover: assets/cover.jpg
+coverCaption: 'tmux 状态栏、窗格与系统监控信息。'
 # ogImage: assets/og-image.png
 
 # coverLayout: left
 ---
 
-### 快捷键使用说明
+## 快捷键使用说明
 
 一个常见的误区：`Ctrl+b d` 分离会话时需要**先按 `Ctrl+b` 并松开**，然后再按 `d`，而不是同时按下所有键。
 
@@ -111,7 +112,8 @@ bind r source-file ~/.tmux.conf \; display-message "Config reloaded!"
 run '~/.tmux/plugins/tpm/tpm'
 ```
 
-> **提示**：首次使用时，进入 tmux 后按 `Ctrl+a` + `I` (大写) 安装所有插件。
+> [!tip] 首次使用
+> 进入 tmux 后按 `Ctrl+a` + `I` (大写) 安装所有插件。
 
 ### 三、智能命令别名 (~/.zshrc)
 

@@ -12,6 +12,7 @@ const contentSchema = ({ image }: { image: Function }) =>
       updatedDate: z.date().optional(),
       author: z.string().default(POSTS_CONFIG.author),
       cover: image().optional(),
+      coverCaption: z.string().optional(),
       ogImage: image().optional(),
       recommend: z.boolean().default(false),
       pinned: z.boolean().default(false),

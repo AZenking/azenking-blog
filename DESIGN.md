@@ -14,7 +14,7 @@
 | --- | --- | --- | --- |
 | `--article-paper` | `#fbfaf8` | `#0d0d0d` | 内容画布 |
 | `--article-ink` | `#1f1f1d` | `#e8e4dc` | 主文字 |
-| `--article-soft` | `#8e8b87` | `#979188` | 次要文字 |
+| `--article-soft` | `#67635e` | `#9c968d` | 次要文字 |
 | `--article-rule` | 12% ink | 12% ink | 分割线 |
 | `--article-accent` | `#8f6b42` | `#b78c58` | 焦点与链接强调 |
 | `--brand` | `#f5a623` | `#ffc94d` | Hover 与激活态 |
@@ -23,15 +23,15 @@
 
 ## 3. Typography
 
-- `--font-editorial`：Georgia、Times New Roman、Songti SC、SimSun、serif。用于首页、归档标题、文章正文与标题。
+- `--font-editorial`：Georgia、Times New Roman、Noto Serif SC、Source Han Serif SC、Songti SC、STSong、SimSun、serif。用于首页、归档标题、文章正文与标题。
 - `--font-geist-mono`：GeistMono 与系统等宽回退。用于导航、元信息、标签和代码。
 - `--font-sans`：Geist 与系统无衬线回退。用于工具类与界面文字。
 
-首页与归档主标题为 `clamp(2.5rem, 5vw, 3.25rem)`。文章标题允许更大的展示字号，笔记标题收敛到 `clamp(1.75rem, 4vw, 2.5rem)`。正文保持宽松行高，元信息使用较小字号与轻微字间距。大写转换仅用于少量英文元信息，不用于中文正文。
+首页与归档主标题为 `clamp(2.5rem, 5vw, 3.25rem)`。文章标题为桌面 `44–50px`、移动 `28–36px`，行高至少 `1.18`；摘要使用次要文字色与常规字重。正文保持 `1.82` 行高，元信息使用较小字号与轻微字间距。大写转换仅用于少量英文元信息，不用于中文正文。
 
 ## 4. Layout
 
-- 内容宽度：`--content-width: 48rem`。
+- 全站内容宽度：`--content-width: 48rem`；文章正文、页头与封面收敛为 `44rem`。
 - 归档、标签与照片页使用 `fullWidth` 外层，内部限制为 48rem。
 - 文章与笔记使用共享的 `.magi-article` 结构。
 - 文章、笔记、项目归档共用 `src/components/base/Archive.astro`，统一样式、年份水印和进入视口动画。
@@ -42,7 +42,10 @@
 ## 5. Components
 
 - **Header / Footer**：文字导航、主题切换、搜索与社交链接。搜索支持 `Ctrl+K` 和 `Cmd+K`。
-- **Article**：衬线正文、封面、标签、许可证、上下篇与 Giscus 评论。相邻导航左侧为较新内容，右侧为较早内容。
+- **Article**：衬线正文、封面、标签、许可证、上下篇与 Giscus 评论。相邻导航左侧为较新内容，右侧为较早内容，支持 `Shift + ←/→` 切换。
+- **Reading tools**：至少三个正文标题的文章显示目录；桌面右侧 sticky 目录随阅读高亮，移动端折叠在正文上方。顶部显示阅读进度，支持回到顶部与按文章保存本地阅读位置。
+- **Technical content**：Mermaid 随亮暗主题重绘，宽图横向滚动并可打开原生对话框缩放；代码块与正文同宽，显示语言或文件名、复制按钮并支持高亮行；表格保留衬线中文并在窄屏横向滚动。
+- **Media**：横向封面高度为 `36vh`，竖图封面为 `75vh`，不强制去色；正文图最高 `75vh`，图注来自图片标题，图片支持 Lightbox。技术截图使用 `noDarken` 保留原色。
 - **Archive**：年份分组、描边年份水印、细分隔线列表。Hover 将标题变为琥珀色，不用位移。
 - **Tags**：文章与笔记统一聚合，标签路径使用小写规范化名称。
 - **Photos**：缩略图按需生成，可见时加载 React 交互，Lightbox 支持键盘方向键与 Escape。

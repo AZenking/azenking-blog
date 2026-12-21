@@ -65,17 +65,15 @@ export const rehypePlugins = [
         })
         return {
           class: 'header-anchor',
-          'aria-hidden': 'false',
           'aria-label': text ? `Link to ${text}` : undefined,
         }
       },
-      content: (heading: any) => {
-        const level = heading.tagName[1]
-        return {
-          type: 'text',
-          value: `h${level}`,
-        }
-      },
+      content: () => ({
+        type: 'element',
+        tagName: 'span',
+        properties: { 'aria-hidden': 'true' },
+        children: [{ type: 'text', value: '#' }],
+      }),
     },
   ],
   [rehypeCallouts, { theme: 'vitepress' }],
