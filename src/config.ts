@@ -79,8 +79,8 @@ export const POSTS_CONFIG: PostConfig = {
   imageDarkenInDark: true,
   prevPageText: '<--',
   nextPageText: '-->',
-  nextPostText: '上一篇',
-  prevPostText: '下一篇',
+  nextPostText: '较新文章',
+  prevPostText: '较早文章',
   wordCountView: true,
 }
 
@@ -163,7 +163,7 @@ export const FRIEND_LINKS: FriendLinkItem[] = [
 
 export const ANALYTICS_CONFIG: AnalyticsConfig = {
   vercount: {
-    enabled: true,
+    enabled: false,
   },
   umami: {
     enabled: false,

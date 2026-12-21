@@ -1,4 +1,4 @@
-import { getCollection, type CollectionEntry } from 'astro:content'
+import { type CollectionEntry, getCollection } from 'astro:content'
 
 // 通用内容按时间排序
 function contentSort<T extends { data: { updatedDate?: Date; pubDate: Date } }>(items: T[]): T[] {
@@ -8,6 +8,8 @@ function contentSort<T extends { data: { updatedDate?: Date; pubDate: Date } }>(
     return dateB.getTime() - dateA.getTime()
   })
 }
+
+export const normalizeTag = (tag: string) => tag.trim().toLowerCase()
 
 export const postsSort = (posts: CollectionEntry<'posts'>[]) => contentSort(posts)
 export const notesSort = (notes: CollectionEntry<'notes'>[]) => contentSort(notes)
@@ -36,7 +38,7 @@ export async function getNumPosts(size: number): Promise<CollectionEntry<'posts'
   return postsSort(allPosts.filter((post) => !post.data.draft)).slice(0, size)
 }
 
-// 获取标签（聚合文章与笔记，大小写不敏感去重，优先文章大小写为规范形式）
+// 获取文章与笔记的规范化标签
 export async function getAllTags(): Promise<Record<string, number>> {
   const [allPosts, allNotes] = await Promise.all([getAllPosts(), getAllNotes()])
   const postTags = allPosts.flatMap((p) => p.data.tags || [])
@@ -45,20 +47,20 @@ export async function getAllTags(): Promise<Record<string, number>> {
   // 构建规范化名称映射：优先使用文章已有的标签大小写
   const canonical = new Map<string, string>()
   for (const tag of postTags) {
-    canonical.set(tag.toLowerCase(), tag)
+    canonical.set(normalizeTag(tag), tag)
   }
   // 笔记独有的标签保留原大小写
   for (const tag of noteTags) {
-    const low = tag.toLowerCase()
-    if (!canonical.has(low)) {
-      canonical.set(low, tag)
+    const key = normalizeTag(tag)
+    if (!canonical.has(key)) {
+      canonical.set(key, tag)
     }
   }
 
   const tags: Record<string, number> = {}
   for (const tag of [...postTags, ...noteTags]) {
-    const key = canonical.get(tag.toLowerCase()) || tag
-    tags[key] = (tags[key] || 0) + 1
+    const name = normalizeTag(tag)
+    tags[name] = (tags[name] || 0) + 1
   }
 
   // 同步填充规范化缓存，供 getCanonicalTag 使用
@@ -68,7 +70,7 @@ export async function getAllTags(): Promise<Record<string, number>> {
 
 /** 给定一个标签，返回其规范化名称（大小写不敏感匹配）。未注册的标签原样返回。 */
 export function getCanonicalTag(tag: string): string {
-  return _canonicalCache[tag.toLowerCase()] ?? tag
+  return _canonicalCache[normalizeTag(tag)] ?? tag
 }
 
 // 模块级缓存，由 getAllTags 填充

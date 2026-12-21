@@ -9,12 +9,13 @@ pinned: false
 draft: false
 # Optional:
 cover: assets/cover.jpg
+coverCaption: 'tmux 状态栏、窗格与系统监控信息。'
 # ogImage: assets/og-image.png
 
 # coverLayout: left
 ---
 
-### 快捷键使用说明
+## 快捷键使用说明
 
 一个常见的误区：`Ctrl+b d` 分离会话时需要**先按 `Ctrl+b` 并松开**，然后再按 `d`，而不是同时按下所有键。
 
@@ -41,7 +42,7 @@ git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm
 
 #### 基础设置
 
-```tmux
+```sh
 # 启用鼠标支持
 set -g mouse on
 
@@ -61,7 +62,7 @@ set-option -g default-terminal "screen-256color"
 
 #### 状态栏美化
 
-```tmux
+```sh
 # 状态栏样式
 set -g status-style bg=black,fg=white
 set -g status-left-length 30
@@ -76,7 +77,7 @@ set -g status-right "#[fg=cyan]%Y-%m-%d %H:%M:%S#[default]"
 
 #### 插件管理
 
-```tmux
+```sh
 # TPM 插件列表
 set -g @plugin 'tmux-plugins/tpm'
 set -g @plugin 'tmux-plugins/tmux-sensible'
@@ -90,7 +91,7 @@ set -g @continuum-save-interval '5'         # 每 5 分钟自动保存
 
 #### 自定义快捷键
 
-```tmux
+```sh
 # 修改前缀键为 Ctrl+a
 unbind C-b
 set-option -g prefix C-a
@@ -106,12 +107,13 @@ bind r source-file ~/.tmux.conf \; display-message "Config reloaded!"
 
 #### 初始化 TPM
 
-```tmux
+```sh
 # 必须放在配置文件末尾
 run '~/.tmux/plugins/tpm/tpm'
 ```
 
-> **提示**：首次使用时，进入 tmux 后按 `Ctrl+a` + `I` (大写) 安装所有插件。
+> [!tip] 首次使用
+> 进入 tmux 后按 `Ctrl+a` + `I` (大写) 安装所有插件。
 
 ### 三、智能命令别名 (~/.zshrc)
 

@@ -19,9 +19,9 @@
       "# coverLayout: ${10|left,right|}",
       "---",
       "",
-      "$0",
+      "$0"
     ],
-    "description": "Litos post frontmatter matching src/content.config.ts (cover/ogImage/postType/coverLayout optional).",
+    "description": "Litos post frontmatter matching src/content.config.ts (cover/ogImage/postType/coverLayout optional)."
   },
   "Litos Project Frontmatter": {
     "scope": "markdown,mdx,astro",
@@ -41,8 +41,8 @@
       "# imageClass: 'w-10 h-10'",
       "---",
       "",
-      "$0",
+      "$0"
     ],
-    "description": "Litos project frontmatter matching src/content.config.ts (icon/imageClass optional).",
-  },
+    "description": "Litos project frontmatter matching src/content.config.ts (icon/imageClass optional)."
+  }
 }

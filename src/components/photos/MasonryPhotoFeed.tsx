@@ -4,12 +4,15 @@ import { createPortal } from 'react-dom'
 
 interface MasonryPhotoItem {
   src: string
+  fullSrc?: string
   alt: string
   description?: string
   album?: string
   date?: string
   width?: number
   height?: number
+  fullWidth?: number
+  fullHeight?: number
 }
 
 interface Props {
@@ -134,13 +137,9 @@ const MasonryPhotoFeed: React.FC<Props> = ({ photos, initialCount = 6, loadStep 
                 </div>
 
                 <figcaption className="mt-2 flex items-baseline gap-2">
-                  <span className="font-mono text-[0.68rem] leading-none text-[var(--article-soft)] opacity-70">
-                    {sequence}
-                  </span>
+                  <span className="font-mono text-[0.68rem] leading-none text-[var(--article-soft)] opacity-70">{sequence}</span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[0.8rem] leading-5 text-[var(--article-soft)]">
-                      {caption}
-                    </span>
+                    <span className="block text-[0.8rem] leading-5 text-[var(--article-soft)]">{caption}</span>
                     {meta && (
                       <span className="mt-0.5 block font-mono text-[0.68rem] leading-none text-[var(--article-soft)] opacity-70">
                         {meta}
@@ -158,9 +157,7 @@ const MasonryPhotoFeed: React.FC<Props> = ({ photos, initialCount = 6, loadStep 
         {hasMore ? (
           <p className="font-mono text-xs text-[var(--article-soft)] opacity-70">继续下滑，加载更多照片</p>
         ) : (
-          <p className="font-mono text-xs text-[var(--article-soft)] opacity-70">
-            已加载全部 {photos.length} 张照片
-          </p>
+          <p className="font-mono text-xs text-[var(--article-soft)] opacity-70">已加载全部 {photos.length} 张照片</p>
         )}
       </div>
 
@@ -169,12 +166,13 @@ const MasonryPhotoFeed: React.FC<Props> = ({ photos, initialCount = 6, loadStep 
         createPortal(
           <div
             className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/85 px-4 py-6 backdrop-blur-[3px] sm:px-8"
-            onClick={closeLightbox}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-label="照片预览"
           >
-            <div className="w-full max-w-5xl" onClick={(event) => event.stopPropagation()}>
+            <button type="button" onClick={closeLightbox} className="absolute inset-0 cursor-default" aria-label="关闭照片预览" />
+            <div className="relative w-full max-w-5xl">
               <div className="mb-3 flex items-start justify-between gap-4">
                 <div className="min-w-0">
                   <p className="truncate font-mono text-[0.72rem] text-[var(--article-soft)] opacity-70">
@@ -202,8 +200,10 @@ const MasonryPhotoFeed: React.FC<Props> = ({ photos, initialCount = 6, loadStep 
 
               <div className="relative">
                 <img
-                  src={activePhoto.src}
+                  src={activePhoto.fullSrc ?? activePhoto.src}
                   alt={activePhoto.alt}
+                  width={activePhoto.fullWidth}
+                  height={activePhoto.fullHeight}
                   className="mx-auto max-h-[74vh] w-auto max-w-full object-contain border border-[var(--article-rule)]"
                 />
 
@@ -236,9 +236,7 @@ const MasonryPhotoFeed: React.FC<Props> = ({ photos, initialCount = 6, loadStep 
                 </button>
               </div>
 
-              <p className="mt-3 text-[0.8rem] leading-6 text-[var(--article-soft)]">
-                {activePhoto.alt}
-              </p>
+              <p className="mt-3 text-[0.8rem] leading-6 text-[var(--article-soft)]">{activePhoto.alt}</p>
             </div>
           </div>,
           document.body,

@@ -1,4 +1,4 @@
-;(function () {
+;(() => {
   const root = document.documentElement
   const STORAGE_KEY = 'theme'
   const DEFAULT_THEME = 'dark'
@@ -30,14 +30,8 @@
     const button = document.getElementById('theme-toggle')
     if (button) {
       button.setAttribute('data-theme', resolved)
-      button.setAttribute(
-        'aria-label',
-        resolved === 'dark' ? '切换到亮色模式' : '切换到暗色模式',
-      )
-      button.setAttribute(
-        'title',
-        resolved === 'dark' ? '切换到亮色模式' : '切换到暗色模式',
-      )
+      button.setAttribute('aria-label', resolved === 'dark' ? '切换到亮色模式' : '切换到暗色模式')
+      button.setAttribute('title', resolved === 'dark' ? '切换到亮色模式' : '切换到暗色模式')
     }
   }
 

@@ -1,11 +1,11 @@
-import { SITE } from '~/config'
-import { getAllPosts } from '../lib/data'
-import type { CollectionEntry } from 'astro:content'
-import sanitizeHtml from 'sanitize-html'
-import { createMarkdownProcessor } from '@astrojs/markdown-remark'
-import { remarkPlugins, rehypePlugins } from '../../plugins'
 import { getImage } from 'astro:assets'
+import type { CollectionEntry } from 'astro:content'
+import { createMarkdownProcessor } from '@astrojs/markdown-remark'
 import type { ImageMetadata } from 'astro'
+import sanitizeHtml from 'sanitize-html'
+import { SITE } from '~/config'
+import { rehypePlugins, remarkPlugins } from '../../plugins'
+import { getAllPosts } from '../lib/data'
 
 interface RSSConfig {
   siteUrl: string
@@ -20,7 +20,6 @@ interface RSSConfig {
 const SITE_URL = SITE.website.replace(/\/+$/, '')
 // 保留原始带尾斜杠的 website，用于生成稳定不透明的订阅标识（RSS GUID、Atom ID）
 const OPAQUE_ID_BASE = SITE.website
-
 const config: RSSConfig = {
   siteUrl: SITE_URL,
   title: SITE.title,
@@ -30,204 +29,112 @@ const config: RSSConfig = {
   posts: await getAllPosts(),
 }
 
-// XML转义函数
+const feedUrl = (path: string) => new URL(path, config.siteUrl).href
+const postUrl = (postId: string) => feedUrl(`/posts/${postId}/`)
+
 export function escapeXml(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;')
 }
 
-// 去除 ANSI 颜色序列与非法 XML 控制字符
-const ANSI_REGEX = /\u001B\[[0-?]*[ -/]*[@-~]/g
 export function stripAnsi(text: string): string {
-  return text.replace(ANSI_REGEX, '')
+  return text.replace(new RegExp(`${String.fromCharCode(27)}\\\\[[0-?]*[ -/]*[@-~]`, 'g'), '')
 }
+
 export function removeInvalidXmlChars(text: string): string {
-  // 允许的 C0 控制符只有 \t \n \r，其他需要去掉
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: XML 1.0 forbids these control characters.
   return text.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
 }
 
-// 获取所有图片资源
-const imageModules = {
-  ...import.meta.glob<{ default: ImageMetadata }>(
-    '/content/posts/**/assets/*.{jpeg,jpg,png,gif,webp,svg}',
-    { eager: true },
-  ),
-  ...import.meta.glob<{ default: ImageMetadata }>(
-    '/content/posts/**/images/*.{jpeg,jpg,png,gif,webp,svg}',
-    { eager: true },
-  ),
+function cdata(text: string): string {
+  return `<![CDATA[${text.replaceAll(']]>', ']]]]><![CDATA[>')}]]>`
 }
 
-// 清理HTML内容，回归markdown本质
+const imageModules = import.meta.glob<{ default: ImageMetadata }>('/content/posts/**/*.{jpeg,jpg,png,gif,webp,svg}', {
+  eager: true,
+})
+
 function cleanHtmlForRSS(htmlContent: string): string {
   let cleaned = htmlContent
-
-  // 1. 去掉标题中的锚点链接（包含h1-h6字样的）
   cleaned = cleaned.replace(/<(h[1-6])([^>]*)>(.*?)<a[^>]*href="#[^"]*"[^>]*>[^<]*<\/a><\/\1>/gi, '<$1$2>$3</$1>')
-
-  // 2. 处理增强语法的链接，转换为普通链接（去掉图标）
-  // :link[文本]{id=url} -> <a href="url">文本</a>
   cleaned = cleaned.replace(/:link\[([^\]]+)\]\{id=([^}]+)\}/g, '<a href="$2">$1</a>')
-
-  // 3. 去掉所有icon.horse的图标
   cleaned = cleaned.replace(/<img[^>]*src="[^"]*icon\.horse[^"]*"[^>]*>/gi, '')
-
-  // 4. 清理链接中多余的图标和空白
   cleaned = cleaned.replace(/<a([^>]*)>\s*<img[^>]*>\s*([^<]+)\s*<\/a>/gi, '<a$1>$2</a>')
-
-  // 5. 处理figure中的双图片，只保留img-light或第一张
   cleaned = cleaned.replace(/<figure[^>]*>([\s\S]*?)<\/figure>/gi, (match, content) => {
-    // 查找所有图片
     const imgMatches = content.match(/<img[^>]*>/g)
     if (imgMatches && imgMatches.length > 1) {
-      // 优先选择img-light，否则选择第一张
-      const lightImg = imgMatches.find((img: string) => img.includes('img-light'))
-      const selectedImg = lightImg || imgMatches[0]
-
-      // 提取figcaption
+      const selectedImg = imgMatches.find((img: string) => img.includes('img-light')) || imgMatches[0]
       const figcaptionMatch = content.match(/<figcaption[^>]*>([\s\S]*?)<\/figcaption>/)
-      const figcaption = figcaptionMatch ? figcaptionMatch[0] : ''
-
-      return `<figure>${selectedImg}${figcaption}</figure>`
+      return `<figure>${selectedImg}${figcaptionMatch ? figcaptionMatch[0] : ''}</figure>`
     }
     return match
   })
-
   return cleaned
 }
 
-// 处理图片路径，将相对路径转换为 Astro 优化后的路径
-async function processImagePaths(htmlContent: string, siteUrl: string, postId: string): Promise<string> {
+async function processImagePaths(htmlContent: string, postId: string): Promise<string> {
   const imgRegex = /<img([^>]+)src=['"]([^'"]+)['"]([^>]*)>/gi
   let processedContent = htmlContent
 
-  const matches = Array.from(htmlContent.matchAll(imgRegex))
-
-  for (const match of matches) {
+  for (const match of Array.from(htmlContent.matchAll(imgRegex))) {
     const [fullMatch, beforeSrc, src, afterSrc] = match
-
-    // 跳过已经是绝对路径的图片
-    if (src.startsWith('http') || src.startsWith('//') || src.startsWith('/_astro/')) {
-      continue
-    }
-
-    // 规范化相对路径：去掉 ./ 前缀，支持 assets/、images/ 目录
     const normalizedSrc = src.replace(/^\.\//, '')
-    const dirs = ['assets', 'images']
+    if (/^(https?:)?\/\//.test(src) || src.startsWith('/_astro/')) continue
+    if (!/^(assets|images)\//.test(normalizedSrc)) continue
 
-    let resolved = false
-    for (const dir of dirs) {
-      if (!normalizedSrc.startsWith(`${dir}/`)) continue
-
-      const imagePath = `/content/posts/${postId}/${normalizedSrc}`
-      const imageModule = imageModules[imagePath]
-
-      if (imageModule && imageModule.default) {
-        try {
-          const optimizedImage = await getImage({ src: imageModule.default })
-          const absoluteUrl = new URL(optimizedImage.src, siteUrl).toString()
-
-          const newImgTag = `<img${beforeSrc}src="${absoluteUrl}"${afterSrc}>`
-          processedContent = processedContent.replace(fullMatch, newImgTag)
-          resolved = true
-        } catch (error) {
-          console.warn(`Failed to process image: ${imagePath}`, error)
-        }
-      }
-      break // 只匹配第一个命中目录
+    const imagePath = `/content/posts/${postId}/${normalizedSrc}`
+    const imageModule = imageModules[imagePath]
+    let absoluteUrl: string
+    if (imageModule?.default) {
+      const optimizedImage = await getImage({ src: imageModule.default })
+      absoluteUrl = feedUrl(optimizedImage.src)
+    } else {
+      console.warn(`Missing feed image: ${imagePath}`)
+      absoluteUrl = feedUrl(imagePath)
     }
-
-    if (!resolved) {
-      // 回退：将相对路径转为绝对 URL
-      const fallbackUrl = new URL(`/content/posts/${postId}/${normalizedSrc}`, siteUrl).toString()
-      const newImgTag = `<img${beforeSrc}src="${fallbackUrl}"${afterSrc}>`
-      processedContent = processedContent.replace(fullMatch, newImgTag)
-    }
+    processedContent = processedContent.replace(fullMatch, `<img${beforeSrc}src="${absoluteUrl}"${afterSrc}>`)
   }
 
   return processedContent
 }
 
-// 添加封面图到文章开头
-async function addCoverImage(post: CollectionEntry<'posts'>, siteUrl: string): Promise<string> {
-  if (!post.data.cover) {
-    return ''
-  }
-
-  try {
-    if (post.data.cover && typeof post.data.cover === 'object' && post.data.cover.src) {
-      const optimizedImage = await getImage({ src: post.data.cover })
-      const absoluteUrl = new URL(optimizedImage.src, siteUrl).toString()
-      const coverHtml = `<img src="${absoluteUrl}" alt="${post.data.title}" style="width: 100%; height: auto; margin-bottom: 1em;" />`
-      return coverHtml
-    }
-    return ''
-  } catch (error) {
-    console.warn(`Failed to process cover image:`, error)
-    return ''
-  }
+async function addCoverImage(post: CollectionEntry<'posts'>): Promise<string> {
+  if (!post.data.cover) return ''
+  const optimizedImage = await getImage({ src: post.data.cover })
+  const absoluteUrl = feedUrl(optimizedImage.src)
+  return `<img src="${absoluteUrl}" alt="${escapeXml(post.data.title)}" style="width: 100%; height: auto; margin-bottom: 1em;" />`
 }
 
-// 共享的文章处理逻辑
 async function processPostsForFeed() {
-  const { posts, siteUrl } = config
-
-  // 创建与项目相同配置的 markdown 处理器
   const processor = await createMarkdownProcessor({
     remarkPlugins,
     rehypePlugins,
-    syntaxHighlight: false, // 与 astro.config.ts 保持一致
+    syntaxHighlight: false,
   })
 
-  // 处理所有文章
-  const processedPosts = await Promise.all(
-    posts.map(async (post) => {
-      if (!post.body) {
-        return { ...post, htmlContent: '' }
-      }
-
-      try {
-        // 使用 Astro 的 markdown 处理器
-        const result = await processor.render(post.body)
-
-        // 净化 HTML 内容
-        const rawHtml = removeInvalidXmlChars(stripAnsi(result.code))
-        const sanitizedContent = sanitizeHtml(rawHtml, {
-          allowedTags: sanitizeHtml.defaults.allowedTags.concat(['img', 'figure', 'figcaption']),
-          allowedAttributes: {
-            ...sanitizeHtml.defaults.allowedAttributes,
-            a: ['href', 'target', 'rel'], // 允许链接属性
-            img: ['src', 'alt', 'width', 'height', 'class', 'style'], // 允许图片属性
-            figure: ['class'],
-            figcaption: ['class'],
-          },
-        })
-
-        // 清理HTML，回归markdown本质
-        const cleanedContent = cleanHtmlForRSS(sanitizedContent)
-
-        // 处理图片路径
-        const processedContent = await processImagePaths(cleanedContent, siteUrl, post.id)
-
-        // 添加封面图
-        const coverImage = await addCoverImage(post, siteUrl)
-
-        const htmlContent = coverImage + '\n' + processedContent
-
-        return { ...post, htmlContent }
-      } catch (error) {
-        console.error(`Error processing post ${post.id}:`, error)
-        return { ...post, htmlContent: '' }
-      }
-    })
+  return Promise.all(
+    config.posts.map(async (post) => {
+      if (!post.body) return { ...post, htmlContent: '' }
+      const result = await processor.render(post.body)
+      const rawHtml = removeInvalidXmlChars(stripAnsi(result.code))
+      const sanitizedContent = sanitizeHtml(rawHtml, {
+        allowedTags: sanitizeHtml.defaults.allowedTags.concat(['img', 'figure', 'figcaption']),
+        allowedAttributes: {
+          ...sanitizeHtml.defaults.allowedAttributes,
+          a: ['href', 'target', 'rel'],
+          img: ['src', 'alt', 'width', 'height', 'class', 'style'],
+          figure: ['class'],
+          figcaption: ['class'],
+        },
+      })
+      const processedContent = await processImagePaths(cleanHtmlForRSS(sanitizedContent), post.id)
+      return { ...post, htmlContent: `${await addCoverImage(post)}\n${processedContent}` }
+    }),
   )
-
-  return processedPosts
 }
 
 export async function generateRSS20(): Promise<string> {
-  const { title, description, siteUrl, author, lang } = config
-  const lastBuildDate = new Date().toISOString()
-
+  const { title, description, author, lang } = config
+  const lastBuildDate = new Date().toUTCString()
   const processedPosts = await processPostsForFeed()
 
   return `<?xml version="1.0" encoding="UTF-8"?>
@@ -236,29 +143,28 @@ export async function generateRSS20(): Promise<string> {
   <channel>
     <title>${escapeXml(title)}</title>
     <description>${escapeXml(description)}</description>
-    <link>${siteUrl}/</link>
+    <link>${feedUrl('/')}</link>
     <language>${lang}</language>
     <managingEditor>${escapeXml(author)}</managingEditor>
     <webMaster>${escapeXml(author)}</webMaster>
-    <author>${escapeXml(author)}</author>
     <pubDate>${lastBuildDate}</pubDate>
     <lastBuildDate>${lastBuildDate}</lastBuildDate>
     <generator>Astro &lt;EY /&gt; Theme</generator>
-    <atom:link href="${siteUrl}/rss.xml" rel="self" type="application/rss+xml" />
+    <atom:link href="${feedUrl('/rss.xml')}" rel="self" type="application/rss+xml" />
     ${processedPosts
       .map(
         (post) => `
     <item>
       <title>${escapeXml(post.data.title)}</title>
-      <link>${siteUrl}/posts/${post.id}/</link>
+      <link>${postUrl(post.id)}</link>
       <guid isPermaLink="false">${OPAQUE_ID_BASE}/posts/${post.id}</guid>
       <updated>${(post.data.updatedDate || post.data.pubDate).toISOString()}</updated>
-      <pubDate>${post.data.pubDate.toISOString()}</pubDate>
-      <description><![CDATA[${post.data.description || ''}]]></description>
-      <content:encoded><![CDATA[${post.htmlContent}]]></content:encoded>
+      <pubDate>${post.data.pubDate.toUTCString()}</pubDate>
+      <description>${cdata(post.data.description || '')}</description>
+      <content:encoded>${cdata(post.htmlContent)}</content:encoded>
       <author>${escapeXml(post.data.author || author)}</author>
       ${post.data.tags ? post.data.tags.map((tag) => `<category>${escapeXml(tag)}</category>`).join('') : ''}
-    </item>`
+    </item>`,
       )
       .join('')}
   </channel>
@@ -266,24 +172,21 @@ export async function generateRSS20(): Promise<string> {
 }
 
 export async function generateAtom10(): Promise<string> {
-  const { title, description, siteUrl, author, lang } = config
-  const lastBuildDate = new Date().toISOString()
-
+  const { title, description, author } = config
   const processedPosts = await processPostsForFeed()
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <?xml-stylesheet type="text/xsl" href="/rss/atom-styles.xsl"?>
-<feed xmlns="http://www.w3.org/2005/Atom">
+<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="${config.lang}">
   <title>${escapeXml(title)}</title>
   <subtitle>${escapeXml(description)}</subtitle>
-  <link href="${siteUrl}/atom.xml" rel="self" type="application/atom+xml"/>
-  <link href="${siteUrl}/" rel="alternate" type="text/html"/>
-  <updated>${lastBuildDate}</updated>
-  <language>${lang}</language>
+  <link href="${feedUrl('/atom.xml')}" rel="self" type="application/atom+xml"/>
+  <link href="${feedUrl('/')}" rel="alternate" type="text/html"/>
+  <updated>${new Date().toISOString()}</updated>
   <id>${OPAQUE_ID_BASE}/</id>
   <author>
     <name>${escapeXml(author)}</name>
-    <uri>${siteUrl}</uri>
+    <uri>${feedUrl('/')}</uri>
   </author>
   <generator uri="https://github.com/AZenking/magi" version="5.0">Astro &lt;EY /&gt; Theme</generator>
   <rights>Copyright © ${new Date().getFullYear()} ${escapeXml(author)}</rights>
@@ -292,17 +195,17 @@ export async function generateAtom10(): Promise<string> {
       (post) => `
   <entry>
     <title>${escapeXml(post.data.title)}</title>
-    <link href="${siteUrl}/posts/${post.id}/" rel="alternate" type="text/html"/>
+    <link href="${postUrl(post.id)}" rel="alternate" type="text/html"/>
     <id>${OPAQUE_ID_BASE}/posts/${post.id}</id>
-    <updated>${(post.data.updatedDate || post.data.pubDate).toISOString()}</updated>
+    <updated>${(post.data.updatedDate ?? post.data.pubDate).toISOString()}</updated>
     <published>${post.data.pubDate.toISOString()}</published>
     <author>
       <name>${escapeXml(post.data.author || author)}</name>
     </author>
     <summary type="text">${escapeXml(post.data.description || '')}</summary>
-    <content type="html"><![CDATA[${post.htmlContent}]]></content>
+    <content type="html">${cdata(post.htmlContent)}</content>
     ${post.data.tags ? post.data.tags.map((tag) => `<category term="${escapeXml(tag)}" />`).join('\n    ') : ''}
-  </entry>`
+  </entry>`,
     )
     .join('')}
 </feed>`

@@ -1,167 +1,68 @@
-# Design System — antfu-inspired Minimalism
+# Design System — Warm Paper Editorial
 
-## 1. Visual Theme & Atmosphere
+## 1. Direction
 
-本站采用**极简开发者美学**，灵感来自 [antfu.me](https://antfu.me/)。设计哲学一句话：**让设计消失，让内容说话**。
+本站采用暖纸面编辑部风格。衬线标题与正文承载内容，GeistMono 处理导航、日期、标签和代码，琥珀色只用于链接、选中态与少量强调。设计目标是让长文与影像归档安静、易读，同时保留明确的交互反馈。
 
-画布是接近纯黑的暗色（`#0a0a0a`），文字是浅灰白（`#e5e5e5`），强调色也是灰色——**零饱和色**。层级不靠颜色区分，靠 `opacity` 透明度分层（1 / 0.7 / 0.5 / 0.3 四档）。字体全站统一使用**等宽字体**（GeistMono），这是品牌签名。
+亮暗双主题由 `public/js/theme.js` 切换，在 `html` 上添加 `.light` 或 `.dark`。初始主题色为暗色 `#0d0d0d`，页面加载后 `theme-color` 随主题更新。
 
-没有渐变、没有阴影、没有圆角、没有大写转换、没有字间距。所有交互反馈都是 `opacity` 变化，零位移。页面布局是单栏窄阅读流（`max-width: 42rem`），模拟专栏阅读体验。
+## 2. Tokens
 
-**Key Characteristics:**
-- 暗色优先（`#0a0a0a`），亮色可选切换
-- 纯灰度配色，零饱和色
-- 等宽字体用于正文（品牌签名）
-- 透明度分层（opacity 1/0.7/0.5/0.3）建立信息优先级
-- 零渐变、零阴影、零圆角、零大写、零字间距
-- 单栏窄阅读流（42rem）
-- 无卡片，纯列表
-- Hover 仅 opacity 变化，零位移
+颜色定义在 `src/styles/global.css`。内容区使用 `--article-*`，导航与搜索等框架组件使用 `--theme-*`，Tailwind 语义色通过 `--color-*` 桥接。两套表面色分别服务于纸面内容和站点框架，不互相覆盖。
 
-## 2. Color Palette & Roles
+| Token | Light | Dark | Role |
+| --- | --- | --- | --- |
+| `--article-paper` | `#fbfaf8` | `#0d0d0d` | 内容画布 |
+| `--article-ink` | `#1f1f1d` | `#e8e4dc` | 主文字 |
+| `--article-soft` | `#67635e` | `#9c968d` | 次要文字 |
+| `--article-rule` | 12% ink | 12% ink | 分割线 |
+| `--article-accent` | `#8f6b42` | `#b78c58` | 焦点与链接强调 |
+| `--brand` | `#f5a623` | `#ffc94d` | Hover 与激活态 |
 
-### Surface & Background
-- **Canvas Black** (`#0a0a0a`)：默认暗色画布，接近纯黑但留一点温度
-- **Surface** (`#141414`)：次级面，微微提亮
-- **Surface Soft** (`#1a1a1a`)：最弱化的次级面
+链接下划线与选区使用 `color-mix(in srgb, currentColor …, transparent)`，在两种主题下都保留对比度。焦点环使用 `--article-accent`。
 
-### Text
-- **Primary Text** (`#e5e5e5`)：主文字，浅灰白（非纯白，避免刺眼）
-- **Muted** (`#888888`)：次要文字中灰
+## 3. Typography
 
-### Accent
-- **Accent** (`#888888`)：强调色也是灰色，靠 opacity 区分
-- **Link Hover** (`#e5e5e5`)：hover 变亮，不变色
+- `--font-editorial`：Georgia、Times New Roman、Noto Serif SC、Source Han Serif SC、Songti SC、STSong、SimSun、serif。用于首页、归档标题、文章正文与标题。
+- `--font-geist-mono`：GeistMono 与系统等宽回退。用于导航、元信息、标签和代码。
+- `--font-sans`：Geist 与系统无衬线回退。用于工具类与界面文字。
 
-### Opacity System（核心）
-- `--opacity-primary: 1`：主文字、当前激活项
-- `--opacity-secondary: 0.7`：次要文字、导航项
-- `--opacity-muted: 0.5`：元信息、日期、标签
-- `--opacity-faint: 0.3`：最弱化信息
+首页与归档主标题为 `clamp(2.5rem, 5vw, 3.25rem)`。文章标题为桌面 `44–50px`、移动 `28–36px`，行高至少 `1.18`；摘要使用次要文字色与常规字重。正文保持 `1.82` 行高，元信息使用较小字号与轻微字间距。大写转换仅用于少量英文元信息，不用于中文正文。
 
-### Light Mode（可选）
-- 背景 `#fafafa`，文字 `#1a1a1a`，强调 `#444444`
+## 4. Layout
 
-## 3. Typography Rules
+- 全站内容宽度：`--content-width: 48rem`；文章正文、页头与封面收敛为 `44rem`。
+- 归档、标签与照片页使用 `fullWidth` 外层，内部限制为 48rem。
+- 文章与笔记使用共享的 `.magi-article` 结构。
+- 文章、笔记、项目归档共用 `src/components/base/Archive.astro`，统一样式、年份水印和进入视口动画。
+- 照片页使用 CSS 多列瀑布流，缩略图宽 720px，Lightbox 大图宽 1600px，尺寸来自实际图片元数据。
 
-### Font Family
-- **GeistMono** — 全站统一字体，包括正文、标题、元信息。等宽字体用于正文是品牌签名，反直觉但极具辨识度。
-- **Geist**（无衬线）— 仅作中文回退辅助。
-- 中文回退：ShangguSansSC-VF（霜体）
+主要响应式断点为 640px、760px、860px 和 1024px，分别服务导航折叠、归档间距、页头与多列照片。移动端保留至少 40px 的点击区域。
 
-### Hierarchy
-| Role | Font | Size | Weight | Line Height | Notes |
-|---|---|---|---|---|---|
-| Page Title | GeistMono | `clamp(1.5rem, 3vw, 2rem)` | 700 | 1.2 | 页面主标题 |
-| Section Title | GeistMono | `0.75rem` | 600 | 1.2 | 区块小标题，opacity-muted |
-| Article Title | GeistMono | `clamp(1.5rem, 3vw, 2.25rem)` | 700 | 1.2 | 文章详情 H1 |
-| Heading H2 | GeistMono | `clamp(1.25rem, 2vw, 1.5rem)` | 700 | 1.3 | 文章内 H2 |
-| Heading H3 | GeistMono | `clamp(1.05rem, 1.4vw, 1.2rem)` | 700 | 1.3 | 文章内 H3 |
-| List Title | GeistMono | `0.875rem` | 400 | 1.4 | 列表项标题 |
-| Body | GeistMono | `0.875rem` | 400 | 1.7 | 正文 |
-| Meta | GeistMono | `0.75rem` | 400 | 1.4 | 日期、标签等元信息 |
-| Micro | GeistMono | `0.72rem` | 400 | 1.4 | 最小字号 |
+## 5. Components
 
-### Principles
-- **不靠大字号建立层级**——靠字重和 opacity
-- **零字间距**——不使用 letter-spacing
-- **零大写**——不使用 text-transform: uppercase
-- **行高宽松**（1.7）保证可读性
+- **Header / Footer**：文字导航、主题切换、搜索与社交链接。搜索支持 `Ctrl+K` 和 `Cmd+K`。
+- **Article**：衬线正文、封面、标签、许可证、上下篇与 Giscus 评论。相邻导航左侧为较新内容，右侧为较早内容，支持 `Shift + ←/→` 切换。
+- **Reading tools**：至少三个正文标题的文章显示目录；桌面右侧 sticky 目录随阅读高亮，移动端折叠在正文上方。顶部显示阅读进度，支持回到顶部与按文章保存本地阅读位置。
+- **Technical content**：Mermaid 随亮暗主题重绘，宽图横向滚动并可打开原生对话框缩放；代码块与正文同宽，显示语言或文件名、复制按钮并支持高亮行；表格保留衬线中文并在窄屏横向滚动。
+- **Media**：横向封面高度为 `36vh`，竖图封面为 `75vh`，不强制去色；正文图最高 `75vh`，图注来自图片标题，图片支持 Lightbox。技术截图使用 `noDarken` 保留原色。
+- **Archive**：年份分组、描边年份水印、细分隔线列表。Hover 将标题变为琥珀色，不用位移。
+- **Tags**：文章与笔记统一聚合，标签路径使用小写规范化名称。
+- **Photos**：缩略图按需生成，可见时加载 React 交互，Lightbox 支持键盘方向键与 Escape。
+- **Search**：Pagefind 仅在首次打开搜索时加载，精确匹配状态保存在 localStorage。
+- **Background**：首页保留低对比 Threads WebGL 背景，不可见或后台时停止渲染，并支持 reduced-motion。
 
-## 4. Layout Principles
+## 6. Depth and Motion
 
-### Container
-- **Max Width**：`42rem`（672px）——窄阅读流
-- **Padding**：`1rem`（移动端）/ `1rem`（桌面端，因 max-width 已限宽）
-- **居中**：`margin-inline: auto`
+纸面层次靠背景微差、1px 分割线、留白和字号建立。搜索浮层、页头菜单与少量标签允许小圆角和阴影，正文列表不使用卡片。照片与代码块允许局部圆角。
 
-### Spacing
-- **Base unit**：4px
-- **Section gap**：`2.5rem - 3rem`
-- **List item gap**：`0`（用 border-bottom 分隔）
-- **Paragraph gap**：`0.75rem`
+动效包括归档项淡入、页面过渡、背景脉冲和首页文字输入。所有动效尊重 `prefers-reduced-motion`。Threads 在 WebGL 创建失败时静默降级。
 
-### Whitespace Philosophy
-留白是节奏感的来源。区块间 2.5-3rem 的留白让页面「呼吸」，但不过度——antfu 的留白是「刚好够」，不是「奢侈」。
+## 7. Content Rules
 
-## 5. Component Stylings
-
-### Links & Hover
-- 默认：`color: var(--theme-text)` + `opacity: var(--opacity-secondary)`
-- Hover：`opacity: 1`，200ms ease
-- **零位移**、零下划线动画、零 scale
-
-### List（核心组件）
-```
-┌──────────────────────────────────────┐
-│  文章标题                    Apr 28   │  ← border-bottom
-├──────────────────────────────────────┤
-│  文章标题                    Mar 12   │
-├──────────────────────────────────────┤
-```
-- `list-style: none`
-- 每项 `border-bottom: 1px solid var(--color-border)`
-- 标题左对齐，元信息右对齐
-- Hover：整行 opacity 降低
-
-### Navigation
-- 水平排列，`gap: 1.25rem`
-- 当前页 `opacity: 1` + `font-weight: 600`
-- 其他页 `opacity: var(--opacity-muted)`
-
-### Buttons
-- **无按钮**——用文字链接 + 箭头（`→` / `↗`）
-- 外链用 `↗` 标记，内链用 `→`
-
-### Tags
-- 纯文字，`gap: 0.5rem 1rem`
-- 当前激活 `opacity: 1` + `font-weight: 600`
-
-### Code
-- 等宽字体（与正文一致）
-- 由 expressive-code 插件处理语法高亮
-
-## 6. Depth & Elevation
-
-**零阴影**。所有层级靠：
-1. `opacity` 透明度
-2. `border-bottom` 1px 分割线
-3. 背景色微差（`#0a0a0a` vs `#141414`）
-
-## 7. Don'ts
-
-- **Don't** 使用饱和色（蓝、紫、绿、红等）——纯灰度
-- **Don't** 使用渐变
-- **Don't** 使用 box-shadow
-- **Don't** 使用大圆角（`9999px` 胶囊、`1rem` 卡片圆角）
-- **Don't** 使用 text-transform: uppercase
-- **Don't** 使用 letter-spacing
-- **Don't** 使用大字号喊话（超过 2.25rem）
-- **Don't** 使用卡片（border + background + radius 的组合）——用列表
-- **Don't** 在 hover 时做位移/scale/shadow 变化——只用 opacity
-- **Don't** 使用多栏布局——单栏窄流
-- **Don't** 在单页使用超过 2 种 opacity 档位之外的值
-
-## 8. Responsive Behavior
-
-### Breakpoints
-| Name | Width | Key Changes |
-|---|---|---|
-| Mobile | <640px | 单栏，导航折叠为汉堡菜单 |
-| Desktop | ≥640px | 导航展开，内容不变 |
-
-仅一个核心断点（640px），因为单栏窄流布局天然响应式。
-
-### Touch Targets
-- 导航链接最小高度 2.5rem（40px）
-- 列表项最小高度 2.5rem
-
-## 9. Iteration Guide
-
-1. **Audit opacity**：检查是否用了非标准的 opacity 值
-2. **Audit color**：检查是否引入了饱和色
-3. **Audit font**：检查是否使用了非 mono 字体
-4. **Audit radius**：检查是否出现了圆角
-5. **Audit shadow**：检查是否出现了 box-shadow
-6. **Audit uppercase**：检查是否出现了大写转换
-7. **Audit spacing**：检查是否遵循 4px 基数
+1. 标题与正文优先使用 editorial 字体，命令、日期和标签使用 mono。
+2. 强调色保持克制，不在长段落中连续使用。
+3. 图片必须提供准确宽高或由图片元数据推导，避免布局偏移。
+4. 动图优先使用 MP4 `<video autoplay loop muted playsinline>`，不将 GIF 交给 Sharp 静态优化。
+5. 代码块使用 Expressive Code 支持的语言，未知语言会回退并产生构建警告。
+6. 新增页面复用 Archive 或 Article 结构，不复制样式与 reveal 脚本。

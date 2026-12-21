@@ -1,0 +1,178 @@
+---
+interface Props {
+  previousUrl?: string
+  nextUrl?: string
+}
+
+const { previousUrl, nextUrl } = Astro.props
+---
+
+<div class="magi-reading-progress" aria-hidden="true" data-previous-url={previousUrl} data-next-url={nextUrl}><div class="magi-reading-progress-bar"></div></div>
+<button type="button" class="magi-back-to-top" hidden>↑ 回到顶部</button>
+<div class="magi-resume" hidden>
+  <span>继续上次阅读</span>
+  <button type="button" class="magi-resume-action">继续阅读</button>
+  <button type="button" class="magi-resume-close" aria-label="关闭继续阅读提示">×</button>
+</div>
+
+<script>
+  let cleanupReadingTools = () => {}
+
+  const initializeReadingTools = () => {
+    cleanupReadingTools()
+    const article = document.querySelector<HTMLElement>('.magi-article')
+    const body = article?.querySelector<HTMLElement>('.magi-article-body')
+    if (!article || !body) return
+
+    const progress = document.querySelector<HTMLElement>('.magi-reading-progress-bar')
+    const progressContainer = document.querySelector<HTMLElement>('.magi-reading-progress')
+    const backToTop = document.querySelector<HTMLButtonElement>('.magi-back-to-top')
+    const resume = document.querySelector<HTMLElement>('.magi-resume')
+    const resumeAction = document.querySelector<HTMLButtonElement>('.magi-resume-action')
+    const resumeClose = document.querySelector<HTMLButtonElement>('.magi-resume-close')
+    const previousUrl = progressContainer?.dataset.previousUrl
+    const nextUrl = progressContainer?.dataset.nextUrl
+    const storageKey = `litos-reading-position:${location.pathname}`
+
+    const headings = Array.from(body.querySelectorAll<HTMLHeadingElement>('h2[id], h3[id], h4[id]'))
+    const desktopTocLinks: HTMLAnchorElement[] = []
+    const mobileTocLinks: HTMLAnchorElement[] = []
+
+    const headingText = (heading: HTMLHeadingElement) => {
+      const clone = heading.cloneNode(true) as HTMLHeadingElement
+      clone.querySelector('.header-anchor')?.remove()
+      return clone.textContent?.trim() ?? ''
+    }
+
+    const createTocList = (links: HTMLAnchorElement[]) => {
+      const list = document.createElement('ol')
+      for (const heading of headings) {
+        const item = document.createElement('li')
+        item.className = `magi-toc-level-${heading.tagName.toLowerCase()}`
+        const link = document.createElement('a')
+        link.href = `#${CSS.escape(heading.id)}`
+        link.textContent = headingText(heading)
+        item.append(link)
+        list.append(item)
+        links.push(link)
+      }
+      return list
+    }
+
+    if (headings.length >= 3) {
+      const desktopToc = document.createElement('aside')
+      desktopToc.className = 'magi-toc-desktop'
+      const desktopNav = document.createElement('nav')
+      desktopNav.setAttribute('aria-label', '文章目录')
+      const title = document.createElement('p')
+      title.className = 'magi-toc-title'
+      title.textContent = '目录'
+      desktopNav.append(title, createTocList(desktopTocLinks))
+      desktopToc.append(desktopNav)
+      article.append(desktopToc)
+
+      const mobileToc = document.createElement('details')
+      mobileToc.className = 'magi-toc-mobile'
+      const summary = document.createElement('summary')
+      summary.textContent = `目录 · ${headings.length} 节`
+      mobileToc.append(summary, createTocList(mobileTocLinks))
+      article.insertBefore(mobileToc, body)
+    }
+
+    let frame = 0
+    let shouldSave = false
+    let lastSavedAt = 0
+    let resumePosition = 0
+    try {
+      resumePosition = Number(localStorage.getItem(storageKey)) || 0
+    } catch {
+      resumePosition = 0
+    }
+
+    if (resume && resumeAction && resumeClose && resumePosition > 600 && Math.abs(resumePosition - scrollY) > 120) {
+      resume.hidden = false
+      resumeAction.addEventListener('click', () => {
+        scrollTo({ top: resumePosition, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+        resume.hidden = true
+      })
+      resumeClose.addEventListener('click', () => {
+        resume.hidden = true
+        try {
+          localStorage.removeItem(storageKey)
+        } catch {
+          // Storage can be unavailable in private or embedded contexts.
+        }
+      })
+    }
+
+    const savePosition = () => {
+      if (!shouldSave) return
+      try {
+        localStorage.setItem(storageKey, String(Math.round(scrollY)))
+      } catch {
+        // Reading must continue when local storage is unavailable.
+      }
+    }
+
+    const updateReadingState = () => {
+      frame = 0
+      const scrollable = document.documentElement.scrollHeight - innerHeight
+      const progressValue = scrollable > 0 ? Math.min(1, Math.max(0, scrollY / scrollable)) : 0
+      if (progress) progress.style.transform = `scaleX(${progressValue})`
+      if (backToTop) backToTop.hidden = scrollY < 800
+
+      let activeId = ''
+      for (const heading of headings) {
+        if (heading.getBoundingClientRect().top <= 180) activeId = heading.id
+        else break
+      }
+      for (const link of [...desktopTocLinks, ...mobileTocLinks]) {
+        const active = link.hash === `#${encodeURIComponent(activeId)}`
+        link.classList.toggle('is-active', active)
+        if (active) link.setAttribute('aria-current', 'location')
+        else link.removeAttribute('aria-current')
+      }
+
+      const now = performance.now()
+      if (shouldSave && now - lastSavedAt > 400) {
+        savePosition()
+        lastSavedAt = now
+      }
+    }
+
+    const handleScroll = () => {
+      shouldSave = true
+      if (!frame) frame = requestAnimationFrame(updateReadingState)
+    }
+
+    const handleKeydown = (event: KeyboardEvent) => {
+      if (!event.shiftKey || event.altKey || event.ctrlKey || event.metaKey || document.querySelector('dialog[open]')) return
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+      if (window.getSelection()?.isCollapsed === false) return
+      if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable="true"]')) return
+      const url = event.key === 'ArrowLeft' ? previousUrl : nextUrl
+      if (!url) return
+      event.preventDefault()
+      location.assign(url)
+    }
+
+    backToTop?.addEventListener('click', () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }))
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    window.addEventListener('resize', handleScroll)
+    window.addEventListener('keydown', handleKeydown)
+    window.addEventListener('pagehide', savePosition)
+    updateReadingState()
+
+    cleanupReadingTools = () => {
+      cancelAnimationFrame(frame)
+      savePosition()
+      window.removeEventListener('scroll', handleScroll)
+      window.removeEventListener('resize', handleScroll)
+      window.removeEventListener('keydown', handleKeydown)
+      window.removeEventListener('pagehide', savePosition)
+    }
+  }
+
+  document.addEventListener('astro:page-load', initializeReadingTools)
+  document.addEventListener('astro:before-swap', () => cleanupReadingTools())
+</script>

@@ -1,18 +1,18 @@
 @font-face {
-  font-family: 'Geist';
-  src: url('/fonts/GeistVF.woff2') format('woff2');
+  font-family: "Geist";
+  src: url("/fonts/GeistVF.woff2") format("woff2");
   font-display: swap;
 }
 
 @font-face {
-  font-family: 'Lexend';
-  src: url('/fonts/Lexend-VariableFont_wght.woff2') format('woff2');
+  font-family: "Lexend";
+  src: url("/fonts/Lexend-VariableFont_wght.woff2") format("woff2");
   font-display: swap;
 }
 
 @font-face {
-  font-family: 'GeistMono';
-  src: url('/fonts/GeistMono.woff2') format('woff2');
+  font-family: "GeistMono";
+  src: url("/fonts/GeistMono.woff2") format("woff2");
   font-weight: 400;
   font-display: swap;
 }
@@ -26,9 +26,9 @@
 }
 
 :root {
-  --font-lexend: 'Lexend', 'Geist', 'ShangguSansSC-VF', sans-serif;
-  --font-sans: 'Geist', 'ShangguSansSC-VF', sans-serif;
-  --font-geist-mono: 'GeistMono', 'Input Mono', 'Fira Code', 'ShangguSansSC-VF', monospace;
+  --font-lexend: "Lexend", "Geist", "ShangguSansSC-VF", sans-serif;
+  --font-sans: "Geist", "ShangguSansSC-VF", sans-serif;
+  --font-geist-mono: "GeistMono", "Input Mono", "Fira Code", "ShangguSansSC-VF", monospace;
   --background: 0 0% 7%;
   --foreground: 0 0% 100%;
   --scrollbar: 0 0% 58%;
@@ -59,9 +59,6 @@ html {
   background-color: hsl(var(--background));
   font-family: var(--font-sans);
   scroll-behavior: smooth;
-  @variant dark {
-    color-scheme: dark;
-  }
 }
 
 /* 当根元素带有 .dark 类时，启用深色 UA 颜色方案 */
@@ -74,7 +71,7 @@ body {
   color: hsl(var(--foreground));
   background-color: hsl(var(--background));
   max-width: 48rem;
-  margin: 0 auto;
+  margin-inline: auto;
   padding: 0px 24px;
 }
 

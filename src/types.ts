@@ -40,7 +40,7 @@ export interface PostListPageConfig {
  * @property {string} prevPageText - 上一页按钮文本 / Previous page button text
  * @property {string} nextPageText - 下一页按钮文本 / Next page button text
  * @property {string} nextPostText - 下一篇文章按钮文本 / Next post button text
-  * @property {string} prevPostText - 上一篇文章按钮文本 / Previous post button text
+ * @property {string} prevPostText - 上一篇文章按钮文本 / Previous post button text
  */
 export interface PostConfig {
   title: string
@@ -121,8 +121,6 @@ export type PolaroidVariant = '1x1' | '4x5' | '4x3' | '9x16'
  * 图片配置接口 / Photo configuration interface
  * @property {string | ImageMetadata} src - 图片路径 / Image path
  * @property {string} alt - 图片描述 / Image description
- * @property {number} width - 图片宽度 / Image width
- * @property {number} height - 图片高度 / Image height
  * @property {PolaroidVariant} variant - 拍立得照片变体 / Polaroid photo variant
  * @property {string} location - 拍摄地点 / Shooting location
  * @property {string} date - 拍摄日期 / Shooting date
@@ -132,8 +130,6 @@ export type PolaroidVariant = '1x1' | '4x5' | '4x3' | '9x16'
 export interface Photo {
   src: string | ImageMetadata
   alt: string
-  width: number
-  height: number
   variant: PolaroidVariant
   location?: string
   date?: string

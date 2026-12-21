@@ -1,0 +1,205 @@
+.magi-reading-progress {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline: 0;
+  z-index: 200;
+  height: 2px;
+  pointer-events: none;
+}
+
+.magi-reading-progress-bar {
+  width: 100%;
+  height: 100%;
+  background: var(--brand);
+  transform: scaleX(0);
+  transform-origin: inline-start;
+}
+
+.magi-back-to-top,
+.magi-resume {
+  position: fixed;
+  z-index: 120;
+  border: 1px solid var(--article-code-border);
+  background: var(--article-paper);
+  color: var(--article-ink);
+  font-family: var(--font-geist-mono);
+  box-shadow: 0 4px 20px rgb(0 0 0 / 0.08);
+}
+
+.magi-back-to-top {
+  inset-inline-end: 1.25rem;
+  inset-block-end: 1.25rem;
+  min-height: 2.75rem;
+  padding-inline: 0.85rem;
+  border-radius: 2px;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.magi-back-to-top[hidden],
+.magi-resume[hidden] {
+  display: none;
+}
+
+.magi-back-to-top:focus-visible,
+.magi-resume button:focus-visible,
+.magi-toc-mobile summary:focus-visible,
+.magi-toc-desktop a:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 0.2rem;
+}
+
+.magi-resume {
+  inset-inline-start: 50%;
+  inset-block-end: 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  max-inline-size: calc(100vw - 2rem);
+  padding: 0.5rem 0.55rem 0.5rem 0.85rem;
+  border-radius: 2px;
+  font-size: 0.75rem;
+  transform: translateX(-50%);
+}
+
+.magi-resume button {
+  min-height: 2.25rem;
+  border: 0;
+  background: transparent;
+  color: var(--article-accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+.magi-resume .magi-resume-action {
+  padding-inline: 0.65rem;
+  border-inline-start: 1px solid var(--article-rule);
+}
+
+.magi-resume-close {
+  min-inline-size: 2.25rem;
+  font-size: 1.1rem;
+}
+
+.magi-toc-mobile {
+  width: min(100%, 44rem);
+  margin: 0 auto 2rem;
+  border-block: 1px solid var(--article-rule);
+  color: var(--article-soft);
+  font-family: var(--font-geist-mono);
+  font-size: 0.8125rem;
+}
+
+.magi-toc-mobile summary {
+  min-height: 2.75rem;
+  padding-block: 0.75rem;
+  cursor: pointer;
+  list-style-position: inside;
+}
+
+.magi-toc-mobile ol,
+.magi-toc-desktop ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.magi-toc-mobile ol {
+  padding-block-end: 0.75rem;
+}
+
+.magi-toc-mobile a,
+.magi-toc-desktop a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.magi-toc-mobile a {
+  display: block;
+  padding-block: 0.4rem;
+  line-height: 1.5;
+}
+
+.magi-toc-level-h3 {
+  padding-inline-start: 1rem;
+}
+
+.magi-toc-level-h4 {
+  padding-inline-start: 2rem;
+}
+
+.magi-toc-desktop {
+  display: none;
+}
+
+@media (min-width: 1280px) {
+  .magi-toc-mobile {
+    display: none;
+  }
+
+  .magi-toc-desktop {
+    position: fixed;
+    inset-block-start: 5.5rem;
+    inset-inline-end: max(1.5rem, calc((100vw - 44rem) / 2 - 13rem));
+    display: block;
+    width: 11rem;
+    max-height: calc(100dvh - 7rem);
+    overflow-y: auto;
+    color: var(--article-soft);
+    font-family: var(--font-geist-mono);
+    font-size: 0.75rem;
+    scrollbar-width: thin;
+  }
+
+  .magi-toc-title {
+    margin: 0 0 0.85rem;
+    color: var(--article-ink);
+    font-size: 0.6875rem;
+    letter-spacing: 0.08em;
+  }
+
+  .magi-toc-desktop a {
+    display: block;
+    padding-block: 0.34rem;
+    border-inline-start: 1px solid var(--article-rule);
+    padding-inline-start: 0.75rem;
+    line-height: 1.45;
+    transition:
+      color 160ms ease,
+      border-color 160ms ease;
+  }
+
+  .magi-toc-desktop a:hover,
+  .magi-toc-desktop a.is-active {
+    border-inline-start-color: var(--brand);
+    color: var(--article-ink);
+  }
+
+  .magi-toc-desktop .magi-toc-level-h3 a {
+    padding-inline-start: 1.35rem;
+  }
+
+  .magi-toc-desktop .magi-toc-level-h4 a {
+    padding-inline-start: 1.95rem;
+  }
+}
+
+@media (max-width: 720px) {
+  .magi-back-to-top {
+    inset-inline-end: 0.75rem;
+    inset-block-end: 0.75rem;
+  }
+
+  .magi-resume {
+    inset-block-end: 0.75rem;
+    inset-inline-start: 0.75rem;
+    max-inline-size: calc(100vw - 5.5rem);
+    transform: none;
+  }
+
+  .magi-resume > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

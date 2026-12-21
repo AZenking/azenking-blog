@@ -1,0 +1,232 @@
+---
+interface Props {
+  title: string
+  description: string
+  tagline?: string
+  showTagsLink?: boolean
+}
+
+const { title, description, tagline, showTagsLink = false } = Astro.props
+---
+
+<div class="archive-page">
+  <header class="archive-header">
+    <h1>{title}</h1>
+    <p class="archive-desc">{description}</p>
+    {tagline && <p class="archive-tagline">{tagline}</p>}
+    {showTagsLink && <a class="archive-tags-link" href="/tags">浏览标签 →</a>}
+  </header>
+  <slot />
+</div>
+
+<script>
+  const initArchiveReveal = () => {
+    const items = document.querySelectorAll<HTMLElement>('[data-archive-reveal]')
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduceMotion || !('IntersectionObserver' in window)) {
+      document.documentElement.classList.remove('archive-reveal-ready')
+      items.forEach((item) => item.classList.add('is-visible'))
+      return
+    }
+    document.documentElement.classList.add('archive-reveal-ready')
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue
+          entry.target.classList.add('is-visible')
+          observer.unobserve(entry.target)
+        }
+      },
+      { rootMargin: '0px 0px -8% 0px', threshold: 0.12 },
+    )
+    items.forEach((item) => observer.observe(item))
+  }
+  initArchiveReveal()
+  document.addEventListener('astro:page-load', initArchiveReveal)
+</script>
+
+<style>
+  .archive-page {
+    width: 100%;
+    margin-inline: auto;
+    padding: clamp(3.5rem, 8vw, 6rem) 1.25rem 3rem;
+    color: var(--article-ink);
+    background: linear-gradient(180deg, rgb(128 122 113 / 0.035), transparent 18rem), var(--article-paper);
+  }
+
+  .archive-header {
+    width: min(100%, 48rem);
+    margin-inline: auto;
+    margin-bottom: clamp(2.5rem, 5vw, 3.75rem);
+  }
+
+  .archive-header h1 {
+    margin: 0 0 0.4em;
+    color: var(--article-ink);
+    font-family: var(--font-editorial);
+    font-size: clamp(2.5rem, 5vw, 3.25rem);
+    font-weight: 700;
+    line-height: 1.05;
+    text-wrap: balance;
+  }
+
+  .archive-desc {
+    margin: 0 0 1.25rem;
+    color: var(--article-soft);
+    font-family: var(--font-editorial);
+    font-size: clamp(0.95rem, 1.4vw, 1.05rem);
+    line-height: 1.5;
+    text-wrap: balance;
+  }
+
+  .archive-tagline {
+    margin: 0;
+    color: var(--article-soft);
+    font-family: var(--font-geist-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    opacity: 0.85;
+  }
+
+  .archive-tags-link {
+    display: inline-block;
+    margin-top: 1.5rem;
+    color: var(--article-soft);
+    font-family: var(--font-geist-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+    text-decoration: none;
+    text-transform: uppercase;
+  }
+
+  .archive-tags-link:hover {
+    color: var(--article-ink);
+  }
+
+  .archive-page :global(.archive-year-group) {
+    position: relative;
+    isolation: isolate;
+    width: min(100%, 48rem);
+    margin: 0 auto 3rem;
+    padding-top: 1.5rem;
+  }
+
+  .archive-page :global(.archive-year-heading) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
+  .archive-page :global(.archive-year-watermark) {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: -0.5rem;
+    z-index: 0;
+    font-family: var(--font-editorial);
+    font-size: clamp(5.5rem, 16vw, 10rem);
+    font-weight: 700;
+    line-height: 0.9;
+    color: transparent;
+    -webkit-text-stroke: 1px rgb(232 228 220 / 0.04);
+    pointer-events: none;
+    user-select: none;
+  }
+
+  :global(.light) .archive-page :global(.archive-year-watermark) {
+    -webkit-text-stroke-color: rgb(31 31 29 / 0.08);
+  }
+
+  .archive-page :global(.archive-list) {
+    position: relative;
+    z-index: 1;
+    list-style: none;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+  }
+
+  .archive-page :global(.archive-list-link) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding: 1rem 0 1.15rem;
+    color: var(--article-ink);
+    text-decoration: none;
+    border-block-end: 1px solid var(--article-rule);
+  }
+
+  .archive-page :global(.archive-list-link:hover .archive-title) {
+    color: var(--brand);
+  }
+
+  .archive-page :global(.archive-list-link:focus-visible) {
+    outline: 1px solid var(--article-accent);
+    outline-offset: 0.35rem;
+  }
+
+  .archive-page :global(.archive-title) {
+    font-family: var(--font-editorial);
+    font-size: clamp(1.2rem, 2.2vw, 1.4rem);
+    font-weight: 500;
+    line-height: 1.3;
+    text-wrap: balance;
+  }
+
+  .archive-page :global(.archive-description) {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--article-soft);
+    font-family: var(--font-editorial);
+    font-size: 0.95rem;
+    line-height: 1.6;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .archive-page :global(.archive-meta) {
+    color: var(--article-soft);
+    font-family: var(--font-geist-mono);
+    font-size: 0.75rem;
+    opacity: 0.85;
+  }
+
+  .archive-page :global(html.archive-reveal-ready .archive-list-item) {
+    opacity: 0;
+    transform: translateY(0.75rem);
+    transition: opacity 480ms ease, transform 480ms ease;
+    transition-delay: calc(var(--reveal-index, 0) * 55ms);
+  }
+
+  .archive-page :global(html.archive-reveal-ready .archive-list-item.is-visible) {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  @media (max-width: 760px) {
+    .archive-page {
+      padding-top: 3rem;
+    }
+
+    .archive-page :global(.archive-year-group) {
+      margin-bottom: 2.5rem;
+      padding-top: 2.75rem;
+    }
+
+    .archive-page :global(.archive-year-watermark) {
+      inset-inline-start: -0.2rem;
+      font-size: clamp(3.5rem, 22vw, 5.5rem);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .archive-page :global(.archive-list-item) {
+      opacity: 1;
+      transform: none;
+      transition: none;
+    }
+  }
+</style>

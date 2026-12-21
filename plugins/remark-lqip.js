@@ -1,7 +1,7 @@
-import { visit } from 'unist-util-visit'
-import path from 'node:path'
 import { existsSync, readdirSync } from 'node:fs'
+import path from 'node:path'
 import sharp from 'sharp'
+import { visit } from 'unist-util-visit'
 
 function packColor11bit(c) {
   const r = Math.round((c.r / 0xff) * 0b1111)
@@ -82,7 +82,7 @@ function packColorsToHex(colors) {
   const combined = (BigInt(pc0) << 21n) | (BigInt(pc1) << 10n) | BigInt(pc2)
 
   // 转换为8位hex字符串
-  const hex = '#' + combined.toString(16).padStart(8, '0')
+  const hex = `#${combined.toString(16).padStart(8, '0')}`
   return hex
 }
 
@@ -194,7 +194,7 @@ function remarkLQIP() {
         } catch (error) {
           console.warn(`LQIP处理失败: ${node.url}`, error.message)
         }
-      })
+      }),
     )
   }
 }
@@ -207,7 +207,7 @@ function getCallerContext() {
   if (!stack) return null
 
   // 查找包含 /content/ 的文件路径（Windows和Linux兼容）
-  const contentMatch = stack.match(/([^:\s]+[\/\\]content[\/\\][^:\s)]+)/i)
+  const contentMatch = stack.match(/([^:\s]+[/\\]content[/\\][^:\s)]+)/i)
   if (contentMatch) {
     return contentMatch[1].replace(/\\/g, '/')
   }
@@ -258,7 +258,7 @@ export async function generateLQIPFromPath(src) {
               // 在assets目录中查找同类型的文件
               const files = readdirSync(assetsDir)
               const matchingFile = files.find(
-                (file) => path.extname(file) === fileExtension || file.includes(path.parse(srcFileName).name.split('.')[0])
+                (file) => path.extname(file) === fileExtension || file.includes(path.parse(srcFileName).name.split('.')[0]),
               )
 
               if (matchingFile) {

@@ -61,7 +61,7 @@ postType: 'article'
 ### 家庭
 
 - **儿子**：逐年长大的小家伙，兴趣爱好越来越多。喜欢积木，喜欢奥特曼（和老子一个德行），今年给他买了不少玩具
-  ![在线压缩图片 IMG 6730.png](assets/679a3d7fa003f.png)
+  ![孩子站在银色玩偶旁](assets/679a3d7fa003f.png "在商场里遇到一只巨大的银色玩偶。")
 - **老婆**：和往常一样，日常上班，下班刷剧，没什么特别的兴趣
 
 ### 数码生活
@@ -71,7 +71,7 @@ postType: 'article'
 - **NAS**：使用 Synology 920+
 - **充电器**：Anker 240W
 - **路由器**：软路由，刷了 iStoreOS
-  ![1738161652624.png](assets/679a3df74fe6b.png)
+  ![iStoreOS 路由器管理界面](assets/679a3df74fe6b.png)(class: noDarken, title: 'iStoreOS 首页展示网络状态、流量统计与存储服务。')
 - **智能家居**：搭建了 HA，连接 Apple HomeApp 和米家应用
 - **HomeLab**：搭建了一个轻量级的环境，支持日常应用使用（虽然在影音解码上还有些问题）
 

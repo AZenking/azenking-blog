@@ -7,13 +7,13 @@ import SiteBackground from '~/components/base/SiteBackground.astro'
   <SiteBackground />
   <div class="not-found">
     <p class="line line-title">&gt; 404: 找不到这个路径</p>
-    <p class="line line-path">&gt; 路径&nbsp;&nbsp;<code>{Astro.url.pathname}</code></p>
+    <p class="line line-path">&gt; 路径&nbsp;&nbsp;<code id="not-found-path">{Astro.url.pathname}</code></p>
     <p class="line line-hint">这个链接可能已经移动、归档、或还没写完。</p>
     <nav class="links">
       <a href="/">首页</a>
       <a href="/posts">文章</a>
       <a href="/notes">笔记</a>
-      <a href="javascript:history.back()">返回上一页</a>
+      <button type="button" id="not-found-back">返回上一页</button>
     </nav>
   </div>
 </Layout>
@@ -71,7 +71,18 @@ import SiteBackground from '~/components/base/SiteBackground.astro'
     transition: opacity 200ms ease;
   }
 
-  .links a:hover {
+  .links a:hover,
+  .links button:hover {
     opacity: 1;
   }
+
+  .links button {
+    font: inherit;
+    cursor: pointer;
+  }
 </style>
+
+<script>
+  document.getElementById('not-found-path')!.textContent = location.pathname
+  document.getElementById('not-found-back')!.addEventListener('click', () => history.back())
+</script>

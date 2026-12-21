@@ -1,6 +1,6 @@
 ---
 import type { CollectionEntry } from 'astro:content'
-import { getAllPosts, getAllNotes, getAllTags } from '~/lib/data'
+import { getAllNotes, getAllPosts, getAllTags, getCanonicalTag, normalizeTag } from '~/lib/data'
 import { formatDate } from '~/lib/utils'
 import Layout from '~/layouts/Layout.astro'
 
@@ -8,13 +8,10 @@ export const getStaticPaths = async () => {
   const [allPosts, allNotes, tagsMap] = await Promise.all([getAllPosts(), getAllNotes(), getAllTags()])
 
   return Object.keys(tagsMap).map((tag) => {
-    const tagLow = tag.toLowerCase()
-    const posts = allPosts.filter((post) =>
-      post.data.tags?.some((t) => t.toLowerCase() === tagLow)
-    )
-    const notes = allNotes.filter((note) =>
-      note.data.tags?.some((t) => t.toLowerCase() === tagLow)
-    )
+    const matches = (item: { data: { tags?: string[] } }) =>
+      item.data.tags?.some((name) => normalizeTag(name) === tag)
+    const posts = allPosts.filter(matches)
+    const notes = allNotes.filter(matches)
     return {
       params: { tag },
       props: { tag, posts, notes },
@@ -29,21 +26,26 @@ interface Props {
 }
 
 const { tag, posts, notes } = Astro.props
+const allTags = await getAllTags()
+const displayTag = getCanonicalTag(tag)
 const totalCount = posts.length + notes.length
 const contentType = [posts.length > 0 ? `${posts.length} 篇文章` : '', notes.length > 0 ? `${notes.length} 篇笔记` : ''].filter(Boolean).join('，')
-const description = `Ethan Young 博客中与 #${tag} 相关的内容归档，共 ${totalCount} 篇（${contentType}）。`
-const allTags = await getAllTags()
+const description = `Ethan Young 博客中与 #${displayTag} 相关的内容归档，共 ${totalCount} 篇（${contentType}）。`
 
 const relatedTags = Object.entries(allTags)
   .filter(([name]) => name !== tag)
   .sort(([, countA], [, countB]) => countB - countA)
   .slice(0, 8)
 
-const postsByYear = new Map<number, CollectionEntry<'posts'>[]>()
-for (const post of posts) {
-  const year = (post.data.updatedDate ?? post.data.pubDate).getFullYear()
+const entries = [
+  ...posts.map((post) => ({ ...post, kind: '文章', href: `/posts/${post.id}` })),
+  ...notes.map((note) => ({ ...note, kind: '笔记', href: `/notes/${note.id}` })),
+].sort((a, b) => (b.data.updatedDate ?? b.data.pubDate).getTime() - (a.data.updatedDate ?? a.data.pubDate).getTime())
+const postsByYear = new Map<number, typeof entries>()
+for (const entry of entries) {
+  const year = (entry.data.updatedDate ?? entry.data.pubDate).getFullYear()
   if (!postsByYear.has(year)) postsByYear.set(year, [])
-  postsByYear.get(year)!.push(post)
+  postsByYear.get(year)!.push(entry)
 }
 const yearGroups = [...postsByYear.entries()].sort(([a], [b]) => b - a)
 ---
@@ -51,13 +53,13 @@ const yearGroups = [...postsByYear.entries()].sort(([a], [b]) => b - a)
 <Layout title={`#${tag}`} description={description} fullWidth>
   <div class="magi-page">
     <a href="/tags" class="magi-back">← Back to tags</a>
-    <h1>#{tag}</h1>
-    <p class="magi-desc">这个主题下共有 {totalCount} 篇内容（{contentType}）。</p>
+    <h1>#{displayTag}</h1>
+    <p class="magi-desc">这个主题下共有 {totalCount} 篇内容，其中文章 {posts.length} 篇、笔记 {notes.length} 篇。</p>
 
     <nav class="magi-tags">
-      <span class="is-active">#{tag} ({totalCount})</span>
+      <span class="is-active">#{displayTag} ({totalCount})</span>
       {relatedTags.map(([name, count]) => (
-        <a href={`/tags/${encodeURIComponent(name)}`}>#{name} ({count})</a>
+        <a href={`/tags/${encodeURIComponent(name)}`}>#{getCanonicalTag(name)} ({count})</a>
       ))}
     </nav>
 
@@ -66,11 +68,11 @@ const yearGroups = [...postsByYear.entries()].sort(([a], [b]) => b - a)
         <h2 class="magi-year">{year}</h2>
         <div class="magi-year-watermark" aria-hidden="true">{year}</div>
         <ul class="magi-list">
-          {yearPosts.map((post) => (
+          {yearPosts.map((entry) => (
             <li>
-              <a href={`/posts/${post.id}`} class="magi-list-link">
-                <span>{post.data.title}</span>
-                <time>{formatDate(post.data.updatedDate ?? post.data.pubDate, 'short')}</time>
+              <a href={entry.href} class="magi-list-link">
+                <span>{entry.data.title} · {entry.kind}</span>
+                <time>{formatDate(entry.data.updatedDate ?? entry.data.pubDate, 'short')}</time>
               </a>
             </li>
           ))}
